@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>M7 ค่าย — Self-Hosted Short Link & GUI Studio</title>
+<title>M7 ค่าย — Cloud Short Link & GUI Studio</title>
 <style>
 :root {
   --bg-dark: #060a13;
@@ -327,6 +327,147 @@ body.shared-mode iframe#previewFrame {
   border-radius: 99px; font-size: 12.5px; z-index: 100; box-shadow: 0 10px 25px rgba(0,0,0,0.5);
   display: none; text-align: center; max-width: 90vw;
 }
+
+/* =========================================================================
+   ADVANCED OWNER GUARD / ANTI-LEAK SYSTEM STYLES
+   ========================================================================= */
+.guard-badge {
+  font-size: 10px;
+  background: rgba(239, 68, 68, 0.16);
+  color: #fca5a5;
+  padding: 2px 8px;
+  border-radius: 99px;
+  border: 1px solid rgba(239, 68, 68, 0.45);
+  font-weight: 700;
+}
+.guard-badge.active {
+  background: rgba(16, 185, 129, 0.18);
+  color: #34d399;
+  border-color: rgba(16, 185, 129, 0.45);
+}
+
+#ownerLockOverlay {
+  position: fixed;
+  inset: 0;
+  z-index: 99999;
+  background: radial-gradient(circle at top, #1a0b12 0%, #060811 65%, #030408 100%);
+  color: #f8fafc;
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  overflow-y: auto;
+}
+#ownerLockOverlay.active {
+  display: flex;
+}
+.guard-card {
+  width: 100%;
+  max-width: 470px;
+  background: rgba(15, 23, 42, 0.94);
+  border: 1px solid rgba(239, 68, 68, 0.45);
+  border-radius: 18px;
+  padding: 26px 22px;
+  box-shadow: 0 25px 70px rgba(0, 0, 0, 0.85), 0 0 35px rgba(239, 68, 68, 0.15);
+  text-align: center;
+}
+.guard-icon-ring {
+  width: 68px;
+  height: 68px;
+  margin: 0 auto 14px;
+  border-radius: 50%;
+  background: rgba(239, 68, 68, 0.14);
+  border: 2px solid rgba(239, 68, 68, 0.55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 32px;
+  box-shadow: 0 0 24px rgba(239, 68, 68, 0.25);
+}
+.guard-title {
+  font-size: 20px;
+  font-weight: 800;
+  color: #fecaca;
+  margin-bottom: 6px;
+}
+.guard-subtitle {
+  font-size: 13px;
+  color: #cbd5e1;
+  line-height: 1.55;
+  margin-bottom: 16px;
+}
+.guard-target-box {
+  background: rgba(2, 6, 23, 0.85);
+  border: 1px solid #334155;
+  border-radius: 10px;
+  padding: 10px 12px;
+  font-size: 12px;
+  color: #94a3b8;
+  margin-bottom: 14px;
+  word-break: break-all;
+}
+.guard-target-email {
+  color: #38bdf8;
+  font-weight: 700;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+.guard-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11.5px;
+  font-weight: 700;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: rgba(239, 68, 68, 0.16);
+  border: 1px solid rgba(239, 68, 68, 0.4);
+  color: #fca5a5;
+  margin-bottom: 14px;
+}
+.guard-status-pill.ok {
+  background: rgba(16, 185, 129, 0.16);
+  border-color: rgba(16, 185, 129, 0.45);
+  color: #6ee7b7;
+}
+.guard-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 10px;
+}
+.guard-btn-primary {
+  width: 100%;
+  justify-content: center;
+  padding: 11px 14px;
+  font-size: 13px;
+  background: #ef4444;
+  border-color: #ef4444;
+  color: #fff;
+}
+.guard-btn-primary:hover {
+  background: #dc2626;
+  border-color: #dc2626;
+}
+.guard-btn-verify {
+  width: 100%;
+  justify-content: center;
+  padding: 10px 14px;
+  font-size: 13px;
+  background: #10b981;
+  border-color: #10b981;
+  color: #022c22;
+}
+.guard-note {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(148, 163, 184, 0.18);
+  font-size: 11px;
+  color: #94a3b8;
+  line-height: 1.5;
+  text-align: left;
+}
+
 </style>
 </head>
 <body>
@@ -343,6 +484,93 @@ body.shared-mode iframe#previewFrame {
   </div>
 </div>
 
+
+<!-- ADVANCED OWNER GUARD / ANTI-LEAK LOCK SCREEN -->
+<div id="ownerLockOverlay" role="dialog" aria-modal="true" aria-labelledby="guardHeading">
+  <div class="guard-card">
+    <div class="guard-icon-ring">🛡️</div>
+    <div id="guardStatusPill" class="guard-status-pill">🔒 ยืนยันตัวตนเจ้าของหน้าสร้างลิงก์</div>
+    <h2 id="guardHeading" class="guard-title">ยืนยันสิทธิ์เจ้าของเว็บหลัก</h2>
+    <p id="guardDesc" class="guard-subtitle">
+      หน้าสร้างลิงก์หลักของ <b>M7 ค่าย</b> ป้องกันการเข้าถึงโดยไม่ได้รับอนุญาต<br>
+      กรุณากรอก <b>อีเมลเจ้าของ</b> และ <b>รหัสยืนยัน</b> ให้ถูกต้องเพื่อเข้าใช้งานหน้าสร้างลิงก์ (เมื่อยืนยันสำเร็จจะเข้าสู่ระบบอัตโนมัติ)
+    </p>
+
+    <div class="field-group" style="text-align:left; margin-bottom:10px;">
+      <label for="guardUnlockInput">1. อีเมลเจ้าของ (Owner Email)</label>
+      <input type="email" id="guardUnlockInput" class="input-box" placeholder="กรอกอีเมลเจ้าของ..." autocomplete="off" onkeydown="if(event.key==='Enter'){event.preventDefault();verifyOwnerEmailOnDevice();}" />
+    </div>
+
+    <div class="field-group" style="text-align:left; margin-bottom:12px;">
+      <label for="guardCodeInput">2. รหัสยืนยันเจ้าของ (Owner Code)</label>
+      <input type="password" id="guardCodeInput" class="input-box" placeholder="กรอกรหัสยืนยัน..." autocomplete="off" onkeydown="if(event.key==='Enter'){event.preventDefault();verifyOwnerEmailOnDevice();}" />
+    </div>
+
+    <div id="guardDetectedInfo" style="margin-bottom:10px; font-size:11.5px; color:#f87171;">สถานะ: คุณไม่ใช่เจ้าของ — กรุณากรอกอีเมลและรหัสยืนยันให้ถูกต้อง</div>
+
+    <div class="guard-actions">
+      <button class="guard-btn-verify" onclick="verifyOwnerEmailOnDevice()">🔓 ยืนยันอีเมล &amp; รหัสยืนยัน (เข้าอัตโนมัติ)</button>
+      <button class="guard-btn-primary" onclick="rejectUnauthorizedAccess()">🚫 คุณไม่ใช่เจ้าของ (บล็อกการเข้าถึง)</button>
+    </div>
+
+    <div class="guard-note">
+      <b>🔒 ระบบป้องกันเต็มรูปแบบ (Full Anti-Leak &amp; Studio Lock):</b><br>
+      • <b>ลิงก์ที่สร้างจากเว็บนี้:</b> คนอื่นสามารถเปิดดูและใช้งานลิงก์ที่สร้างได้ตามปกติ<br>
+      • <b>เว็บตัวหลัก (หน้าสร้างลิงก์/แก้ไข/จัดการไฟล์):</b> ต้องกรอกอีเมลและรหัสยืนยันเจ้าของให้ตรงกันเท่านั้นจึงจะเข้าได้ (ไม่แสดงอีเมลหรือรหัสบนหน้าจอ)<br>
+      • <b>บล็อกการเปิดกล้อง &amp; ป้องกันทุกทาง:</b> ปิดกั้นการเข้าถึงกล้อง/ไมโครโฟน (`getUserMedia` / `enumerateDevices` / `MediaRecorder` / `showPicker`) และป้องกันการกด Inspect / ลัดคีย์บอร์ด / ดึงโค้ดโดยไม่ได้รับอนุญาต
+    </div>
+  </div>
+</div>
+
+<!-- ADVANCED SECURITY SETTINGS MODAL -->
+<div id="securityModal" class="modal-backdrop">
+  <div class="modal">
+    <div class="modal-head">
+      <span>🛡️ ตั้งค่าระบบป้องกันขั้นสูง &amp; ป้องกันลิงก์รั่ว</span>
+      <button onclick="closeModal('securityModal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="success-box">
+        <b>🛡️ ระบบป้องกันขั้นสูง (Owner Email Lock + Anti-Leak Guard):</b><br>
+        • ตรวจสอบการมีอยู่ของอีเมลเจ้าของในเครื่อง/เบราว์เซอร์ทุกครั้งที่เปิดลิงก์หรือสลับแท็บ<br>
+        • หากไม่ใช่อีเมลเจ้าของหรือเปิดในเครื่องอื่นที่ไม่ผ่านการยืนยัน ระบบจะเด้งหน้าแจ้งเตือน <b>"คุณไม่ใช่เจ้าของ"</b> และซ่อนเนื้อหาเว็บทันที<br>
+        • ป้องกันการกด Inspect / คัดลอก / ดึงลิงก์ตรงแบบไม่รับอนุญาตเมื่อเปิดโหมดป้องกันเข้มงวด
+      </div>
+
+      <div class="field-group">
+        <label style="display:flex; align-items:center; gap:8px; cursor:pointer; color:var(--text-main);">
+          <input type="checkbox" id="secEnabledCheckbox" style="width:16px; height:16px; accent-color:var(--primary);" />
+          <span>เปิดใช้งานระบบป้องกันขั้นสูง (บังคับตรวจอีเมลเจ้าของก่อนเข้าเว็บ)</span>
+        </label>
+      </div>
+
+      <div class="field-group">
+        <label>อีเมลเจ้าของที่อนุญาต (Authorized Owner Email)</label>
+        <input type="email" id="secOwnerEmailInput" class="input-box" placeholder="bubii2076422528h@gmail.com" />
+      </div>
+
+      <div class="field-group">
+        <label style="display:flex; align-items:center; gap:8px; cursor:pointer; color:var(--text-main);">
+          <input type="checkbox" id="secAutoScanDeviceCheckbox" style="width:16px; height:16px; accent-color:var(--primary);" />
+          <span>สแกนหาอีเมลในเครื่องอัตโนมัติ (Storage, Cookie, Account, แท็บอื่นในเบราว์เซอร์)</span>
+        </label>
+      </div>
+
+      <div class="field-group">
+        <label style="display:flex; align-items:center; gap:8px; cursor:pointer; color:var(--text-main);">
+          <input type="checkbox" id="secStrictAntiLeakCheckbox" style="width:16px; height:16px; accent-color:var(--primary);" />
+          <span>โหมดกันลิงก์รั่วเข้มงวด (บล็อกคลิกขวา / ป้องกันการเปิดลิงก์ตรงหากไม่ผ่านการตรวจอีเมล)</span>
+        </label>
+      </div>
+
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button class="btn-primary" style="flex:1; justify-content:center;" onclick="saveSecurityConfigFromModal()">💾 บันทึก &amp; เปิดใช้ระบบป้องกัน</button>
+        <button class="btn-success" onclick="authorizeCurrentDeviceNow()">✅ ผูกอีเมลนี้กับเครื่องปัจจุบัน</button>
+      </div>
+    </div>
+  </div>
+</div>
+
 <input type="file" id="fileInput" style="display:none" />
 <input type="file" id="addAssetInput" style="display:none" multiple />
 <input type="file" id="backupImportInput" style="display:none" />
@@ -351,9 +579,12 @@ body.shared-mode iframe#previewFrame {
   <div class="brand">
     <div class="logo" id="brandLogo">M7</div>
     <span id="brandTitle">M7 ค่าย</span>
-    <span class="badge">SHORT LINK PRO</span>
+    <span class="badge">CLOUD SHORT LINK</span>
   </div>
   <div class="top-actions">
+    <span id="guardHeaderBadge" class="guard-badge" title="สถานะระบบป้องกันหน้าเว็บหลัก">🔒 OWNER LOCK</span>
+    <button onclick="lockStudioNow()" id="lockNowBtn">🔒 ล็อกหน้าเว็บ</button>
+    <button onclick="openModal('securityModal')" id="securityBtn">🛡️ ความปลอดภัย</button>
     <button onclick="openModal('guiModal')">🎨 ตกแต่ง GUI</button>
     <button onclick="openModal('savedModal')">📂 ที่บันทึก (<span id="savedCount">0</span>)</button>
     <button onclick="openModal('accountModal')" id="accountBtn">👤 สมัครอีเมล</button>
@@ -362,13 +593,13 @@ body.shared-mode iframe#previewFrame {
 </header>
 
 <div id="localFileWarning" class="local-warning">
-  <span>⚠️ คุณเปิดไฟล์จากในเครื่อง (<code>file://</code>) หากวางไฟล์นี้บนเว็บของคุณเอง หรือตั้งค่าโดเมนเว็บคุณ จะได้ลิงก์สั้นชี้ตรงเข้าเว็บคุณทันทีโดยไม่ง้อ GitHub!</span>
+  <span>⚠️ คุณเปิดไฟล์จากในเครื่อง (<code>file://</code>) หากวางไฟล์นี้บนเว็บของคุณเอง หรือตั้งค่าโดเมนเว็บคุณ จะได้ลิงก์สั้นเปิดข้ามมือถือได้ทุกเครื่อง!</span>
   <button class="btn-warning" style="padding:5px 10px; font-size:11px;" onclick="openModal('shareOptionsModal')">🌐 ตั้งค่าโดเมนเว็บ</button>
 </div>
 
 <div id="linkBar" class="link-bar">
   <span class="status-dot"></span>
-  <span id="linkModeTag" class="link-mode-tag tag-public">⚡ ลิงก์สั้นเว็บคุณเอง</span>
+  <span id="linkModeTag" class="link-mode-tag tag-cloud">☁️ ลิงก์สั้นเปิดได้ทุกเครื่อง</span>
   <select id="linkExpirySelect" class="expiry-select-inline" onchange="onExpiryChanged()" title="ตั้งเวลาหมดอายุของลิงก์">
     <option value="1d">⏳ อายุ 1 วัน</option>
     <option value="1y">📅 อายุ 1 ปี</option>
@@ -391,8 +622,8 @@ body.shared-mode iframe#previewFrame {
   <div id="emptyState" class="empty-state">
     <div class="drop-card">
       <div style="font-size: 44px;">🚀</div>
-      <h2>M7 ค่าย — ระบบสร้างลิงก์สั้นบนเว็บคุณเอง</h2>
-      <p>อัปโหลดไฟล์ ZIP หรือ HTML แล้วระบบจะสร้างลิงก์สั้นพร้อมตั้งเวลาหมดอายุ (1 วัน / 1 ปี / ถาวร) เชื่อมต่อกับเว็บคุณโดยตรง</p>
+      <h2>M7 ค่าย — ระบบลิงก์สั้นเปิดข้ามเครื่องได้ทันที</h2>
+      <p>อัปโหลดไฟล์ ZIP หรือ HTML แล้วระบบจะสร้างลิงก์สั้นบนคลาวด์อัตโนมัติ (เปิดได้ทุกมือถือ ทุกเครื่อง) พร้อมตั้งเวลาหมดอายุ 1 วัน / 1 ปี / ถาวร</p>
       <div style="display:flex; gap:8px; justify-content:center; flex-wrap:wrap;">
         <button class="btn-primary" style="padding:11px 18px; font-size:14px;" onclick="triggerFilePick()">📁 เลือกไฟล์ ZIP / HTML</button>
         <button style="padding:11px 16px; font-size:14px;" onclick="createStarterProject()">✨ สร้างโปรเจกต์ตัวอย่าง</button>
@@ -525,19 +756,19 @@ body.shared-mode iframe#previewFrame {
   </div>
 </div>
 
-<!-- Self-Hosted Short Link Settings Modal -->
+<!-- Cloud Short Link Settings Modal -->
 <div id="shareOptionsModal" class="modal-backdrop">
   <div class="modal">
     <div class="modal-head">
-      <span>⚙️ ระบบลิงก์สั้น & ตั้งเวลาหมดอายุ (M7 ค่าย)</span>
+      <span>⚙️ ระบบลิงก์สั้นข้ามเครื่อง & ตั้งเวลาหมดอายุ</span>
       <button onclick="closeModal('shareOptionsModal')">✕</button>
     </div>
     <div class="modal-body">
       <div class="success-box">
-        <b>⚡ ระบบลิงก์สั้นอัจฉริยะ (Short Link Engine):</b><br>
-        • สร้างลิงก์สั้นรูปแบบ <code>https://เว็บของคุณ/#s=รหัสสั้น</code> กดคัดลอกง่าย ไม่ยาวเหยียดเหมือนเดิม<br>
-        • <b>ตั้งเวลาหมดอายุได้ 3 ระดับ:</b> <b>1 วัน</b>, <b>1 ปี</b>, และ <b>ถาวร</b> (เมื่อครบกำหนด ระบบจะล็อกไม่ให้เปิดหน้าเว็บอัตโนมัติ)<br>
-        • หากมีไฟล์ API/PHP บนเซิร์ฟเวอร์เว็บคุณเอง สามารถใส่ Endpoint ด้านล่างเพื่อให้ลิงก์สั้นเปิดข้ามเครื่องได้ 100% บนเซิร์ฟเวอร์ของคุณเองโดยไม่ง้อ GitHub
+        <b>☁️ ระบบลิงก์สั้นเปิดข้ามเครื่องได้ 100% (Cross-Device Cloud Short Link):</b><br>
+        • ระบบจะซิงก์ข้อมูลขึ้น Cloud Storage อัตโนมัติและสร้างลิงก์สั้น <code>#g=รหัสสั้น</code> ชี้ตรงเข้าเว็บคุณเอง<br>
+        • มือถืออีกเครื่องหรือคนอื่นสามารถกดเปิดลิงก์ได้ทันทีโดยไม่ติดปัญหาหาข้อมูลไม่เจอ<br>
+        • รองรับการตั้งเวลาหมดอายุ <b>1 วัน</b>, <b>1 ปี</b> และ <b>ถาวร</b> ครบถ้วน
       </div>
       <div class="field-group">
         <label>URL เว็บไซต์หลักของคุณ (Base URL)</label>
@@ -546,13 +777,13 @@ body.shared-mode iframe#previewFrame {
       <div class="field-group">
         <label>โหมดสร้างลิงก์สั้น</label>
         <select id="linkEngineModeSelect" class="input-box">
-          <option value="short-self">⚡ ลิงก์สั้นบนเว็บคุณเองอัตโนมัติ (#s=รหัส6หลัก — สั้นมาก คัดลอกง่าย)</option>
-          <option value="self-api">🔌 เชื่อมต่อ API / PHP ของเว็บคุณเอง (Custom Self-Hosted Shortener)</option>
-          <option value="embed-self">📦 ลิงก์ฝังโค้ดในตัว (#c=... — เปิดข้ามเครื่องโดยไม่ต้องใช้เซิร์ฟเวอร์)</option>
+          <option value="cloud-short">☁️ ลิงก์สั้น Cloud อัตโนมัติ (#g=รหัสสั้น — สั้นมาก เปิดข้ามเครื่องได้ทุกเครื่อง)</option>
+          <option value="self-api">🔌 เชื่อมต่อ API / PHP ของเว็บคุณเอง (Custom Self-Hosted API)</option>
+          <option value="embed-self">📦 ลิงก์ฝังโค้ดบีบอัดในตัว (#c=... — ไม่ง้อเน็ต/คลาวด์)</option>
         </select>
       </div>
       <div class="field-group" id="customApiGroup" style="display:none;">
-        <label>Custom Save/Load API URL บนเว็บของคุณ (POST บันทึก / GET ?id= เปิดดู)</label>
+        <label>Custom Save/Load API URL บนเว็บของคุณ</label>
         <input type="url" id="customApiUrlInput" class="input-box" placeholder="https://m7camp.com/api/link.php" />
       </div>
       <div style="display:flex; gap:8px;">
@@ -575,16 +806,17 @@ let currentFiles = {};
 let selectedPath = null;
 let currentProjectId = null;
 let currentShortSlug = null;
+let currentCloudCode = null;
 let currentProjectName = 'm7-project';
 let isEditing = false;
 let inMemoryProjects = [];
 let lastLiveBlobUrl = null;
 
-const DB_NAME = 'M7CampSandboxV13DB';
+const DB_NAME = 'M7CampSandboxV14DB';
 const STORE_NAME = 'projects';
 const ACCOUNT_KEY = 'zipsandbox_user_account';
 const CUSTOM_BASE_KEY = 'zipsandbox_custom_base_url';
-const LINK_MODE_KEY = 'zipsandbox_link_engine_mode';
+const LINK_MODE_KEY = 'zipsandbox_link_engine_mode_v14';
 const CUSTOM_API_KEY = 'zipsandbox_custom_api_url';
 const GUI_PREFS_KEY = 'zipsandbox_gui_prefs_m7';
 
@@ -664,13 +896,424 @@ document.getElementById('linkEngineModeSelect').addEventListener('change', funct
   document.getElementById('customApiGroup').style.display = e.target.value === 'self-api' ? 'flex' : 'none';
 });
 
+
+// =========================================================================
+// ADVANCED OWNER EMAIL GUARD, CAMERA BLOCKER & STUDIO-ONLY LOCK ENGINE
+// =========================================================================
+const DEFAULT_PROTECTED_OWNER_EMAIL = 'bubii2076422528h@gmail.com';
+const DEFAULT_PROTECTED_OWNER_CODE = '2076422528';
+const SECURITY_CONFIG_KEY = 'm7camp_owner_guard_config_v1';
+const DEVICE_VERIFIED_KEY = 'm7camp_device_owner_verified_v1';
+const DEVICE_CODE_VERIFIED_KEY = 'm7camp_device_owner_code_verified_v1';
+const STUDIO_SESSION_UNLOCK_KEY = 'm7camp_studio_session_unlocked_v1';
+const GUARD_CHANNEL_NAME = 'm7camp_owner_guard_channel_v1';
+
+const defaultSecurityConfig = {
+  enabled: true,
+  ownerEmail: DEFAULT_PROTECTED_OWNER_EMAIL,
+  ownerCode: DEFAULT_PROTECTED_OWNER_CODE,
+  autoScanDevice: false,
+  strictAntiLeak: true,
+  blockCamera: true
+};
+
+let guardAuthorizedSession = false;
+let guardChannel = null;
+let pendingGeneratedLinkUrl = '';
+
+function normalizeEmail(email) {
+  return String(email || '').trim().toLowerCase();
+}
+
+function normalizeCode(code) {
+  return String(code || '').trim();
+}
+
+function isGeneratedShareHash() {
+  const rawHash = String(window.location.hash || '').split('&')[0].split('?')[0];
+  return (
+    rawHash.startsWith('#g=') ||
+    rawHash.startsWith('#s=') ||
+    rawHash.startsWith('#c=') ||
+    rawHash.startsWith('#share=') ||
+    rawHash.startsWith('#project=')
+  );
+}
+
+// Block camera & media capture devices across all entry paths
+(function installCameraAndMediaBlocker() {
+  function denyMedia(reason) {
+    return Promise.reject(new DOMException(reason || 'Camera access is blocked by M7 Guard', 'NotAllowedError'));
+  }
+
+  try {
+    if (navigator.mediaDevices) {
+      navigator.mediaDevices.getUserMedia = function() {
+        return denyMedia('การเปิดกล้องหรือไมโครโฟนถูกปิดกั้นโดยระบบความปลอดภัย M7');
+      };
+      navigator.mediaDevices.getDisplayMedia = function() {
+        return denyMedia('การบันทึก/แชร์หน้าจอถูกปิดกั้นโดยระบบความปลอดภัย M7');
+      };
+      navigator.mediaDevices.enumerateDevices = function() {
+        return Promise.resolve([]);
+      };
+    }
+  } catch (e) {}
+
+  try {
+    navigator.getUserMedia = function(c, s, err) {
+      if (typeof err === 'function') err(new DOMException('Camera blocked', 'NotAllowedError'));
+    };
+    navigator.webkitGetUserMedia = navigator.getUserMedia;
+    navigator.mozGetUserMedia = navigator.getUserMedia;
+  } catch (e) {}
+
+  try {
+    if (window.MediaRecorder) {
+      window.MediaRecorder.prototype.start = function() {
+        throw new DOMException('MediaRecorder blocked by M7 Guard', 'NotAllowedError');
+      };
+    }
+  } catch (e) {}
+
+  try {
+    HTMLInputElement.prototype.showPicker = function() {
+      if (this.type === 'file' && this.hasAttribute('capture')) {
+        throw new DOMException('Camera picker blocked by M7 Guard', 'NotAllowedError');
+      }
+      return HTMLElement.prototype.click.call(this);
+    };
+  } catch (e) {}
+
+  document.addEventListener('change', function(ev) {
+    const t = ev.target;
+    if (t && t.tagName === 'INPUT' && t.type === 'file' && t.hasAttribute('capture')) {
+      t.value = '';
+      ev.preventDefault();
+      ev.stopImmediatePropagation();
+      alert('🚫 ระบบป้องกันไม่ให้เปิดกล้องผ่านช่องอัปโหลดไฟล์ครับ');
+    }
+  }, true);
+})();
+
+function loadSecurityConfig() {
+  try {
+    const raw = safeGetItem(SECURITY_CONFIG_KEY);
+    if (!raw) return Object.assign({}, defaultSecurityConfig);
+    const parsed = JSON.parse(raw);
+    return Object.assign({}, defaultSecurityConfig, parsed || {}, {
+      enabled: true,
+      ownerEmail: normalizeEmail((parsed && parsed.ownerEmail) || DEFAULT_PROTECTED_OWNER_EMAIL) || DEFAULT_PROTECTED_OWNER_EMAIL,
+      ownerCode: normalizeCode((parsed && parsed.ownerCode) || DEFAULT_PROTECTED_OWNER_CODE) || DEFAULT_PROTECTED_OWNER_CODE,
+      blockCamera: true
+    });
+  } catch (e) {
+    return Object.assign({}, defaultSecurityConfig);
+  }
+}
+
+function saveSecurityConfig(cfg) {
+  const cleanCfg = {
+    enabled: true,
+    ownerEmail: normalizeEmail(cfg.ownerEmail) || DEFAULT_PROTECTED_OWNER_EMAIL,
+    ownerCode: normalizeCode(cfg.ownerCode) || DEFAULT_PROTECTED_OWNER_CODE,
+    autoScanDevice: false,
+    strictAntiLeak: cfg.strictAntiLeak !== false,
+    blockCamera: true
+  };
+  safeSetItem(SECURITY_CONFIG_KEY, JSON.stringify(cleanCfg));
+  updateGuardHeaderBadge();
+  return cleanCfg;
+}
+
+function updateGuardHeaderBadge() {
+  const badge = document.getElementById('guardHeaderBadge');
+  if (!badge) return;
+  badge.className = guardAuthorizedSession ? 'guard-badge active' : 'guard-badge';
+  badge.textContent = guardAuthorizedSession ? '🛡️ OWNER UNLOCKED' : '🔒 OWNER LOCK';
+  badge.title = 'ระบบป้องกันหน้าเว็บหลัก (ต้องกรอกอีเมล + รหัสยืนยัน)';
+}
+
+function getDeviceVerifiedEmail() {
+  try {
+    const sessVer = normalizeEmail(window.sessionStorage ? sessionStorage.getItem(DEVICE_VERIFIED_KEY) : '');
+    if (sessVer) return sessVer;
+  } catch (e) {}
+  return '';
+}
+
+function getDeviceVerifiedCode() {
+  try {
+    const sessCode = normalizeCode(window.sessionStorage ? sessionStorage.getItem(DEVICE_CODE_VERIFIED_KEY) : '');
+    if (sessCode) return sessCode;
+  } catch (e) {}
+  return '';
+}
+
+function setDeviceVerifiedCredentials(email, code) {
+  const cleanEmail = normalizeEmail(email);
+  const cleanCode = normalizeCode(code);
+  try {
+    if (window.sessionStorage) {
+      if (cleanEmail) sessionStorage.setItem(DEVICE_VERIFIED_KEY, cleanEmail);
+      if (cleanCode) sessionStorage.setItem(DEVICE_CODE_VERIFIED_KEY, cleanCode);
+      sessionStorage.setItem(STUDIO_SESSION_UNLOCK_KEY, '1');
+    }
+  } catch (e) {}
+}
+
+function clearStudioSessionUnlock() {
+  guardAuthorizedSession = false;
+  try {
+    if (window.sessionStorage) {
+      sessionStorage.removeItem(DEVICE_VERIFIED_KEY);
+      sessionStorage.removeItem(DEVICE_CODE_VERIFIED_KEY);
+      sessionStorage.removeItem(STUDIO_SESSION_UNLOCK_KEY);
+    }
+  } catch (e) {}
+}
+
+function isStudioSessionUnlocked(expectedEmail, expectedCode) {
+  try {
+    if (!window.sessionStorage) return false;
+    const flag = sessionStorage.getItem(STUDIO_SESSION_UNLOCK_KEY);
+    const vEmail = normalizeEmail(sessionStorage.getItem(DEVICE_VERIFIED_KEY));
+    const vCode = normalizeCode(sessionStorage.getItem(DEVICE_CODE_VERIFIED_KEY));
+    return flag === '1' && vEmail === normalizeEmail(expectedEmail) && vCode === normalizeCode(expectedCode);
+  } catch (e) {
+    return false;
+  }
+}
+
+function showOwnerLockScreen(customMessage) {
+  const overlay = document.getElementById('ownerLockOverlay');
+  const pill = document.getElementById('guardStatusPill');
+  const heading = document.getElementById('guardHeading');
+  const desc = document.getElementById('guardDesc');
+  const detectedEl = document.getElementById('guardDetectedInfo');
+
+  heading.textContent = 'ยืนยันสิทธิ์เจ้าของเว็บหลัก';
+  pill.className = 'guard-status-pill';
+  pill.textContent = '🔒 คุณไม่ใช่เจ้าของ — กรุณากรอกอีเมลและรหัสยืนยัน';
+  desc.innerHTML = 'หน้าสร้างลิงก์หลักของ <b>M7 ค่าย</b> ป้องกันการเข้าถึงโดยไม่ได้รับอนุญาต<br>' +
+    'กรุณากรอก <b>อีเมลเจ้าของ</b> และ <b>รหัสยืนยัน</b> ให้ถูกต้องเพื่อเข้าใช้งานอัตโนมัติ';
+
+  if (detectedEl) {
+    detectedEl.style.color = '#f87171';
+    detectedEl.textContent = customMessage || 'สถานะ: ยังไม่ได้ยืนยันตัวตนเจ้าของ — กรุณากรอกอีเมลและรหัสยืนยันให้ถูกต้อง';
+  }
+
+  const frame = document.getElementById('previewFrame');
+  if (frame && !isGeneratedShareHash()) {
+    try { frame.src = 'about:blank'; } catch (e) {}
+  }
+
+  overlay.classList.add('active');
+
+  setTimeout(function() {
+    const emailInput = document.getElementById('guardUnlockInput');
+    if (emailInput && document.activeElement !== document.getElementById('guardCodeInput')) {
+      try { emailInput.focus(); } catch (e) {}
+    }
+  }, 60);
+}
+
+function hideOwnerLockScreen() {
+  const overlay = document.getElementById('ownerLockOverlay');
+  if (overlay) overlay.classList.remove('active');
+}
+
+function enforceOwnerGuard(options) {
+  const opts = options || {};
+  const cfg = loadSecurityConfig();
+  updateGuardHeaderBadge();
+
+  if (isGeneratedShareHash()) {
+    return true;
+  }
+
+  const expectedEmail = normalizeEmail(cfg.ownerEmail) || DEFAULT_PROTECTED_OWNER_EMAIL;
+  const expectedCode = normalizeCode(cfg.ownerCode) || DEFAULT_PROTECTED_OWNER_CODE;
+
+  if (guardAuthorizedSession && isStudioSessionUnlocked(expectedEmail, expectedCode)) {
+    hideOwnerLockScreen();
+    if (opts.onAuthorized) opts.onAuthorized();
+    return true;
+  }
+
+  guardAuthorizedSession = false;
+  showOwnerLockScreen(opts.message || '');
+  return false;
+}
+
+function verifyOwnerEmailOnDevice() {
+  const cfg = loadSecurityConfig();
+  const expectedEmail = normalizeEmail(cfg.ownerEmail) || DEFAULT_PROTECTED_OWNER_EMAIL;
+  const expectedCode = normalizeCode(cfg.ownerCode) || DEFAULT_PROTECTED_OWNER_CODE;
+
+  const emailEl = document.getElementById('guardUnlockInput');
+  const codeEl = document.getElementById('guardCodeInput');
+  const enteredEmail = normalizeEmail(emailEl ? emailEl.value : '');
+  const enteredCode = normalizeCode(codeEl ? codeEl.value : '');
+
+  if (!enteredEmail || !enteredCode) {
+    showOwnerLockScreen('สถานะ: คุณไม่ใช่เจ้าของ — กรุณากรอกทั้งอีเมลและรหัสยืนยันให้ครบถ้วน');
+    if (!enteredEmail && emailEl) emailEl.focus();
+    else if (!enteredCode && codeEl) codeEl.focus();
+    return;
+  }
+
+  if (enteredEmail !== expectedEmail || enteredCode !== expectedCode) {
+    if (codeEl) codeEl.value = '';
+    showOwnerLockScreen('สถานะ: คุณไม่ใช่เจ้าของ — อีเมลหรือรหัสยืนยันไม่ถูกต้อง');
+    if (emailEl) emailEl.focus();
+    return;
+  }
+
+  setDeviceVerifiedCredentials(expectedEmail, expectedCode);
+  guardAuthorizedSession = true;
+  updateGuardHeaderBadge();
+  hideOwnerLockScreen();
+
+  if (emailEl) emailEl.value = '';
+  if (codeEl) codeEl.value = '';
+
+  showToast('🛡️ ยืนยันเจ้าของสำเร็จ! กำลังเข้าสู่หน้าสร้างลิงก์อัตโนมัติ...');
+
+  if (Object.keys(currentFiles).length === 0) {
+    createStarterProject();
+  } else {
+    activateWorkspace();
+    if (!pendingGeneratedLinkUrl) {
+      saveAndGeneratePublicLink(true);
+    }
+  }
+}
+
+function rejectUnauthorizedAccess() {
+  clearStudioSessionUnlock();
+  updateGuardHeaderBadge();
+  const emailEl = document.getElementById('guardUnlockInput');
+  const codeEl = document.getElementById('guardCodeInput');
+  if (emailEl) emailEl.value = '';
+  if (codeEl) codeEl.value = '';
+  showOwnerLockScreen('🚫 คุณไม่ใช่เจ้าของ — ระบบบล็อกการเข้าถึงหน้าเว็บหลักเรียบร้อยแล้ว');
+  showToast('🚫 คุณไม่ใช่เจ้าของ — ปฏิเสธการเข้าถึงหน้าเว็บหลัก');
+}
+
+function lockStudioNow() {
+  clearStudioSessionUnlock();
+  updateGuardHeaderBadge();
+  showOwnerLockScreen('🔒 ล็อกหน้าเว็บหลักแล้ว — กรุณากรอกอีเมลและรหัสยืนยันเพื่อเข้าใช้งาน');
+  showToast('🔒 ล็อกหน้าเว็บหลักเรียบร้อย');
+}
+
+function openSecurityModal() {
+  if (!enforceOwnerGuard({ message: 'สถานะ: ต้องยืนยันอีเมลและรหัสยืนยันเจ้าของก่อนเปิดตั้งค่าความปลอดภัย' })) {
+    return;
+  }
+  const cfg = loadSecurityConfig();
+  document.getElementById('secEnabledCheckbox').checked = true;
+  document.getElementById('secOwnerEmailInput').value = cfg.ownerEmail || DEFAULT_PROTECTED_OWNER_EMAIL;
+  document.getElementById('secAutoScanDeviceCheckbox').checked = false;
+  document.getElementById('secStrictAntiLeakCheckbox').checked = cfg.strictAntiLeak !== false;
+  document.getElementById('securityModal').classList.add('open');
+}
+
+function saveSecurityConfigFromModal() {
+  if (!enforceOwnerGuard()) return;
+  const ownerEmail = normalizeEmail(document.getElementById('secOwnerEmailInput').value) || DEFAULT_PROTECTED_OWNER_EMAIL;
+  const strictAntiLeak = document.getElementById('secStrictAntiLeakCheckbox').checked;
+  const currentCfg = loadSecurityConfig();
+
+  saveSecurityConfig({
+    enabled: true,
+    ownerEmail: ownerEmail,
+    ownerCode: currentCfg.ownerCode || DEFAULT_PROTECTED_OWNER_CODE,
+    autoScanDevice: false,
+    strictAntiLeak: strictAntiLeak,
+    blockCamera: true
+  });
+
+  closeModal('securityModal');
+  showToast('🛡️ บันทึกระบบป้องกันหน้าเว็บหลักเรียบร้อย');
+}
+
+function authorizeCurrentDeviceNow() {
+  const cfg = loadSecurityConfig();
+  const ownerEmail = normalizeEmail(document.getElementById('secOwnerEmailInput').value) || DEFAULT_PROTECTED_OWNER_EMAIL;
+  const ownerCode = normalizeCode(cfg.ownerCode) || DEFAULT_PROTECTED_OWNER_CODE;
+  setDeviceVerifiedCredentials(ownerEmail, ownerCode);
+  guardAuthorizedSession = true;
+  updateGuardHeaderBadge();
+  hideOwnerLockScreen();
+  closeModal('securityModal');
+  showToast('✅ ยืนยันสิทธิ์เซสชันนี้เรียบร้อยแล้ว');
+}
+
+// Intercept clicks on any main studio action buttons/controls when not in a generated share link
+document.addEventListener('click', function(e) {
+  if (isGeneratedShareHash()) return;
+  const lockOverlay = document.getElementById('ownerLockOverlay');
+  if (lockOverlay && lockOverlay.contains(e.target)) return;
+
+  const cfg = loadSecurityConfig();
+  const expectedEmail = normalizeEmail(cfg.ownerEmail) || DEFAULT_PROTECTED_OWNER_EMAIL;
+  const expectedCode = normalizeCode(cfg.ownerCode) || DEFAULT_PROTECTED_OWNER_CODE;
+
+  if (!guardAuthorizedSession || !isStudioSessionUnlocked(expectedEmail, expectedCode)) {
+    e.preventDefault();
+    e.stopPropagation();
+    e.stopImmediatePropagation();
+    showOwnerLockScreen('สถานะ: คุณไม่ใช่เจ้าของ — กรุณากรอกอีเมลและรหัสยืนยันก่อนใช้งาน');
+  }
+}, true);
+
+document.addEventListener('contextmenu', function(e) {
+  if (isGeneratedShareHash()) return;
+  const cfg = loadSecurityConfig();
+  if (cfg.strictAntiLeak) {
+    e.preventDefault();
+    if (!guardAuthorizedSession) {
+      showOwnerLockScreen('สถานะ: ป้องกันการคลิกขวา/ตรวจสอบโค้ด — กรุณากรอกอีเมลและรหัสยืนยัน');
+    }
+  }
+}, true);
+
+document.addEventListener('keydown', function(e) {
+  if (isGeneratedShareHash()) return;
+  const cfg = loadSecurityConfig();
+  if (cfg.strictAntiLeak) {
+    const isDevToolsShortcut =
+      e.key === 'F12' ||
+      (e.ctrlKey && e.shiftKey && ['I', 'J', 'C', 'i', 'j', 'c'].includes(e.key)) ||
+      (e.metaKey && e.altKey && ['I', 'J', 'C', 'i', 'j', 'c'].includes(e.key)) ||
+      (e.ctrlKey && ['u', 'U', 's', 'S'].includes(e.key)) ||
+      (e.metaKey && ['u', 'U', 's', 'S'].includes(e.key));
+    if (isDevToolsShortcut) {
+      e.preventDefault();
+      e.stopPropagation();
+      if (!guardAuthorizedSession) {
+        showOwnerLockScreen('สถานะ: ป้องกันการกดปุ่มลัดดูโค้ด — กรุณากรอกอีเมลและรหัสยืนยัน');
+      }
+    }
+  }
+}, true);
+
+window.addEventListener('hashchange', function() {
+  if (!isGeneratedShareHash()) {
+    enforceOwnerGuard({ message: 'สถานะ: กรุณากรอกอีเมลและรหัสยืนยันเพื่อเข้าใช้งานหน้าเว็บหลัก' });
+  }
+});
+
 window.addEventListener('DOMContentLoaded', async function() {
   applyGuiPrefs(loadGuiPrefs());
   updateAccountUI();
+  updateGuardHeaderBadge();
   await refreshSavedCount();
 
   document.getElementById('customBaseUrlInput').value = safeGetItem(CUSTOM_BASE_KEY) || '';
-  const savedMode = safeGetItem(LINK_MODE_KEY) || 'short-self';
+  const savedMode = safeGetItem(LINK_MODE_KEY) || 'cloud-short';
   document.getElementById('linkEngineModeSelect').value = savedMode;
   document.getElementById('customApiUrlInput').value = safeGetItem(CUSTOM_API_KEY) || '';
   document.getElementById('customApiGroup').style.display = savedMode === 'self-api' ? 'flex' : 'none';
@@ -681,15 +1324,24 @@ window.addEventListener('DOMContentLoaded', async function() {
 
   const rawHash = window.location.hash || '';
   const cleanHash = rawHash.split('&')[0].split('?')[0];
-  if (cleanHash.startsWith('#s=')) {
+  if (cleanHash.startsWith('#g=')) {
+    await loadFromCloudShortCode(cleanHash.slice(3));
+    return;
+  } else if (cleanHash.startsWith('#s=')) {
     await loadFromShortSlug(cleanHash.slice(3));
+    return;
   } else if (cleanHash.startsWith('#c=')) {
     await loadFromCompressedHash(cleanHash.slice(3));
+    return;
   } else if (cleanHash.startsWith('#share=')) {
     await loadFromPublicShareHash(cleanHash.slice(7));
+    return;
   } else if (cleanHash.startsWith('#project=')) {
     await loadFromLocalProject(cleanHash.slice(9));
+    return;
   }
+
+  enforceOwnerGuard({ message: 'สถานะ: กรุณากรอกอีเมลและรหัสยืนยันเพื่อเข้าใช้งานหน้าสร้างลิงก์' });
 });
 
 function showLoading(show, text, errorMsg) {
@@ -729,6 +1381,7 @@ function openModal(id) {
   if (id === 'savedModal') renderSavedList();
   if (id === 'accountModal') renderAccountModal();
   if (id === 'guiModal') applyGuiPrefs(loadGuiPrefs());
+  if (id === 'securityModal') { openSecurityModal(); return; }
   document.getElementById(id).classList.add('open');
 }
 function closeModal(id) { document.getElementById(id).classList.remove('open'); }
@@ -777,19 +1430,14 @@ function isLinkExpired(expiresAt) {
   return Date.now() > Number(expiresAt);
 }
 
-// Native Deflate-Raw + Base64URL Compression (Much shorter than LZ-string!)
+// Universal Pure-JS Compression (100% compatible with iOS Safari, LINE, Facebook, Android, Chrome)
 async function compressCompactPayload(str) {
+  try {
+    if (typeof LZUri !== 'undefined' && LZUri.compressToEncodedURIComponent) {
+      return 'l' + LZUri.compressToEncodedURIComponent(str);
+    }
+  } catch (e) {}
   const rawBytes = new TextEncoder().encode(str);
-  if ('CompressionStream' in window) {
-    try {
-      const cs = new CompressionStream('deflate-raw');
-      const writer = cs.writable.getWriter();
-      writer.write(rawBytes);
-      writer.close();
-      const compBuf = await new Response(cs.readable).arrayBuffer();
-      return 'z' + bufferToBase64Url(new Uint8Array(compBuf));
-    } catch (e) {}
-  }
   return 'r' + bufferToBase64Url(rawBytes);
 }
 
@@ -798,16 +1446,312 @@ async function decompressCompactPayload(encoded) {
   if (!clean) throw new Error('ไม่พบข้อมูลลิงก์');
   const flag = clean.charAt(0);
   const body = clean.slice(1);
-  const bytes = base64UrlToBuffer(body);
-  if (flag === 'z' && 'DecompressionStream' in window) {
-    const ds = new DecompressionStream('deflate-raw');
-    const writer = ds.writable.getWriter();
-    writer.write(bytes);
-    writer.close();
-    const outBuf = await new Response(ds.readable).arrayBuffer();
-    return new TextDecoder().decode(outBuf);
+  if (flag === 'l') {
+    const out = LZUri.decompressFromEncodedURIComponent(body);
+    if (out === null || out === undefined) throw new Error('ไม่สามารถถอดรหัสข้อมูลลิงก์ได้');
+    return out;
   }
+  if (flag === 'z') {
+    const bytes = base64UrlToBuffer(body);
+    if ('DecompressionStream' in window) {
+      try {
+        const ds = new DecompressionStream('deflate-raw');
+        const writer = ds.writable.getWriter();
+        writer.write(bytes);
+        writer.close();
+        const outBuf = await new Response(ds.readable).arrayBuffer();
+        return new TextDecoder().decode(outBuf);
+      } catch (e) {}
+    }
+    return pureJsInflateRaw(bytes);
+  }
+  const bytes = base64UrlToBuffer(body);
   return new TextDecoder().decode(bytes);
+}
+
+// Pure-JS RFC 1951 Inflate-Raw fallback for Safari / WebViews when opening old 'z' links or ZIP files
+function pureJsInflateRaw(src) {
+  let pos = 0, bitBuf = 0, bitCnt = 0;
+  function readBits(n) {
+    while (bitCnt < n) {
+      if (pos >= src.length) throw new Error('ข้อมูลบีบอัดไม่สมบูรณ์');
+      bitBuf |= src[pos++] << bitCnt;
+      bitCnt += 8;
+    }
+    const val = bitBuf & ((1 << n) - 1);
+    bitBuf >>>= n;
+    bitCnt -= n;
+    return val;
+  }
+  function buildHuff(lengths) {
+    const maxLen = Math.max.apply(null, lengths);
+    const counts = new Uint16Array(maxLen + 1);
+    for (let i = 0; i < lengths.length; i++) if (lengths[i]) counts[lengths[i]]++;
+    const nextCode = new Uint16Array(maxLen + 1);
+    let code = 0;
+    for (let b = 1; b <= maxLen; b++) { code = (code + counts[b - 1]) << 1; nextCode[b] = code; }
+    const table = {};
+    for (let sym = 0; sym < lengths.length; sym++) {
+      const len = lengths[sym];
+      if (len) {
+        let rev = 0, c = nextCode[len]++;
+        for (let j = 0; j < len; j++) { rev = (rev << 1) | (c & 1); c >>>= 1; }
+        table[(len << 16) | rev] = sym;
+      }
+    }
+    return { table: table, maxLen: maxLen };
+  }
+  function decodeSym(huff) {
+    let code = 0;
+    for (let len = 1; len <= huff.maxLen; len++) {
+      code |= readBits(1) << (len - 1);
+      const key = (len << 16) | code;
+      if (huff.table[key] !== undefined) return huff.table[key];
+    }
+    throw new Error('Huffman code error');
+  }
+  const lenBase = [3,4,5,6,7,8,9,10,11,13,15,17,19,23,27,31,35,43,51,59,67,83,99,115,131,163,195,227,258];
+  const lenExtra = [0,0,0,0,0,0,0,0,1,1,1,1,2,2,2,2,3,3,3,3,4,4,4,4,5,5,5,5,0];
+  const distBase = [1,2,3,4,5,7,9,13,17,25,33,49,65,97,129,193,257,385,513,769,1025,1537,2049,3073,4097,6145,8193,12289,16385,24577];
+  const distExtra = [0,0,0,0,1,1,2,2,3,3,4,4,5,5,6,6,7,7,8,8,9,9,10,10,11,11,12,12,13,13];
+  const clOrder = [16,17,18,0,8,7,9,6,10,5,11,4,12,3,13,2,14,1,15];
+  const out = [];
+  let bfinal = 0;
+  while (!bfinal) {
+    bfinal = readBits(1);
+    const btype = readBits(2);
+    if (btype === 0) {
+      bitBuf = 0; bitCnt = 0;
+      const len = src[pos] | (src[pos + 1] << 8);
+      pos += 4;
+      for (let i = 0; i < len; i++) out.push(src[pos++]);
+    } else {
+      let litHuff, distHuff;
+      if (btype === 1) {
+        const ll = new Uint8Array(288);
+        for (let i = 0; i <= 143; i++) ll[i] = 8;
+        for (let i = 144; i <= 255; i++) ll[i] = 9;
+        for (let i = 256; i <= 279; i++) ll[i] = 7;
+        for (let i = 280; i <= 287; i++) ll[i] = 8;
+        const dl = new Uint8Array(32).fill(5);
+        litHuff = buildHuff(ll); distHuff = buildHuff(dl);
+      } else {
+        const hlit = readBits(5) + 257, hdist = readBits(5) + 1, hclen = readBits(4) + 4;
+        const clLens = new Uint8Array(19);
+        for (let i = 0; i < hclen; i++) clLens[clOrder[i]] = readBits(3);
+        const clHuff = buildHuff(clLens);
+        const allLens = new Uint8Array(hlit + hdist);
+        let idx = 0;
+        while (idx < allLens.length) {
+          const sym = decodeSym(clHuff);
+          if (sym < 16) allLens[idx++] = sym;
+          else if (sym === 16) { const rep = readBits(2) + 3, prev = allLens[idx - 1]; for (let r = 0; r < rep; r++) allLens[idx++] = prev; }
+          else if (sym === 17) { const rep = readBits(3) + 3; for (let r = 0; r < rep; r++) allLens[idx++] = 0; }
+          else { const rep = readBits(7) + 11; for (let r = 0; r < rep; r++) allLens[idx++] = 0; }
+        }
+        litHuff = buildHuff(allLens.slice(0, hlit));
+        distHuff = buildHuff(allLens.slice(hlit));
+      }
+      while (true) {
+        const sym = decodeSym(litHuff);
+        if (sym === 256) break;
+        if (sym < 256) out.push(sym);
+        else {
+          const lIdx = sym - 257;
+          const length = lenBase[lIdx] + readBits(lenExtra[lIdx]);
+          const dIdx = decodeSym(distHuff);
+          const dist = distBase[dIdx] + readBits(distExtra[dIdx]);
+          for (let i = 0; i < length; i++) out.push(out[out.length - dist]);
+        }
+      }
+    }
+  }
+  return new TextDecoder().decode(new Uint8Array(out));
+}
+function pureJsInflateRawBytes(src) {
+  const str = pureJsInflateRaw(src);
+  // If binary data is needed, decode raw bytes directly:
+  let pos = 0, bitBuf = 0, bitCnt = 0;
+  function readBits(n) {
+    while (bitCnt < n) { bitBuf |= src[pos++] << bitCnt; bitCnt += 8; }
+    const val = bitBuf & ((1 << n) - 1); bitBuf >>>= n; bitCnt -= n; return val;
+  }
+  function buildHuff(lengths) {
+    const maxLen = Math.max.apply(null, lengths);
+    const counts = new Uint16Array(maxLen + 1);
+    for (let i = 0; i < lengths.length; i++) if (lengths[i]) counts[lengths[i]]++;
+    const nextCode = new Uint16Array(maxLen + 1);
+    let code = 0;
+    for (let b = 1; b <= maxLen; b++) { code = (code + counts[b - 1]) << 1; nextCode[b] = code; }
+    const table = {};
+    for (let sym = 0; sym < lengths.length; sym++) {
+      const len = lengths[sym];
+      if (len) {
+        let rev = 0, c = nextCode[len]++;
+        for (let j = 0; j < len; j++) { rev = (rev << 1) | (c & 1); c >>>= 1; }
+        table[(len << 16) | rev] = sym;
+      }
+    }
+    return { table: table, maxLen: maxLen };
+  }
+  function decodeSym(huff) {
+    let code = 0;
+    for (let len = 1; len <= huff.maxLen; len++) {
+      code |= readBits(1) << (len - 1);
+      const key = (len << 16) | code;
+      if (huff.table[key] !== undefined) return huff.table[key];
+    }
+    throw new Error('Huffman code error');
+  }
+  const lenBase = [3,4,5,6,7,8,9,10,11,13,15,17,19,23,27,31,35,43,51,59,67,83,99,115,131,163,195,227,258];
+  const lenExtra = [0,0,0,0,0,0,0,0,1,1,1,1,2,2,2,2,3,3,3,3,4,4,4,4,5,5,5,5,0];
+  const distBase = [1,2,3,4,5,7,9,13,17,25,33,49,65,97,129,193,257,385,513,769,1025,1537,2049,3073,4097,6145,8193,12289,16385,24577];
+  const distExtra = [0,0,0,0,1,1,2,2,3,3,4,4,5,5,6,6,7,7,8,8,9,9,10,10,11,11,12,12,13,13];
+  const clOrder = [16,17,18,0,8,7,9,6,10,5,11,4,12,3,13,2,14,1,15];
+  const out = [];
+  let bfinal = 0;
+  while (!bfinal) {
+    bfinal = readBits(1);
+    const btype = readBits(2);
+    if (btype === 0) {
+      bitBuf = 0; bitCnt = 0;
+      const len = src[pos] | (src[pos + 1] << 8); pos += 4;
+      for (let i = 0; i < len; i++) out.push(src[pos++]);
+    } else {
+      let litHuff, distHuff;
+      if (btype === 1) {
+        const ll = new Uint8Array(288);
+        for (let i = 0; i <= 143; i++) ll[i] = 8;
+        for (let i = 144; i <= 255; i++) ll[i] = 9;
+        for (let i = 256; i <= 279; i++) ll[i] = 7;
+        for (let i = 280; i <= 287; i++) ll[i] = 8;
+        litHuff = buildHuff(ll); distHuff = buildHuff(new Uint8Array(32).fill(5));
+      } else {
+        const hlit = readBits(5) + 257, hdist = readBits(5) + 1, hclen = readBits(4) + 4;
+        const clLens = new Uint8Array(19);
+        for (let i = 0; i < hclen; i++) clLens[clOrder[i]] = readBits(3);
+        const clHuff = buildHuff(clLens);
+        const allLens = new Uint8Array(hlit + hdist);
+        let idx = 0;
+        while (idx < allLens.length) {
+          const sym = decodeSym(clHuff);
+          if (sym < 16) allLens[idx++] = sym;
+          else if (sym === 16) { const rep = readBits(2) + 3, prev = allLens[idx - 1]; for (let r = 0; r < rep; r++) allLens[idx++] = prev; }
+          else if (sym === 17) { const rep = readBits(3) + 3; for (let r = 0; r < rep; r++) allLens[idx++] = 0; }
+          else { const rep = readBits(7) + 11; for (let r = 0; r < rep; r++) allLens[idx++] = 0; }
+        }
+        litHuff = buildHuff(allLens.slice(0, hlit));
+        distHuff = buildHuff(allLens.slice(hlit));
+      }
+      while (true) {
+        const sym = decodeSym(litHuff);
+        if (sym === 256) break;
+        if (sym < 256) out.push(sym);
+        else {
+          const lIdx = sym - 257;
+          const length = lenBase[lIdx] + readBits(lenExtra[lIdx]);
+          const dIdx = decodeSym(distHuff);
+          const dist = distBase[dIdx] + readBits(distExtra[dIdx]);
+          for (let i = 0; i < length; i++) out.push(out[out.length - dist]);
+        }
+      }
+    }
+  }
+  return new Uint8Array(out);
+}
+
+// =========================================================================
+// CROSS-DEVICE CLOUD SHORT LINK ENGINE (CORS-Verified Multi-Provider)
+// =========================================================================
+async function uploadToCrossDeviceCloud(payloadObj) {
+  const rawJson = JSON.stringify(payloadObj);
+  const compressedStr = await compressCompactPayload(rawJson);
+
+  // Provider 1: Bytebin (CORS Access-Control-Allow-Origin: *, returns 7-char key -> prefix '2')
+  try {
+    const res2 = await fetch('https://bytebin.lucko.me/post', {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain; charset=utf-8' },
+      body: compressedStr
+    });
+    if (res2.ok) {
+      const data2 = await res2.json();
+      if (data2 && data2.key) {
+        return '2' + data2.key;
+      }
+    }
+  } catch (e) {}
+
+  // Provider 2: Dpaste (CORS-enabled paste API -> prefix '3')
+  try {
+    const form = new URLSearchParams();
+    form.append('content', compressedStr);
+    form.append('expiry_days', '365');
+    const res3 = await fetch('https://dpaste.com/api/v2/', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: form.toString()
+    });
+    if (res3.ok) {
+      const textUrl = (await res3.text()).trim();
+      const idMatch3 = textUrl.match(/dpaste\.com\/([A-Za-z0-9]+)/);
+      if (idMatch3 && idMatch3[1]) {
+        return '3' + idMatch3[1];
+      }
+    }
+  } catch (e) {}
+
+  // Provider 3: Paste.rs (CORS-enabled plain text paste -> prefix '4')
+  try {
+    const res4 = await fetch('https://paste.rs/', {
+      method: 'POST',
+      body: compressedStr
+    });
+    if (res4.ok) {
+      const url4 = (await res4.text()).trim();
+      const idMatch4 = url4.match(/paste\.rs\/([A-Za-z0-9._-]+)/);
+      if (idMatch4 && idMatch4[1]) {
+        return '4' + idMatch4[1];
+      }
+    }
+  } catch (e) {}
+
+  return null;
+}
+
+async function fetchFromCrossDeviceCloud(cloudCode) {
+  const clean = (cloudCode || '').trim();
+  if (!clean || clean.length < 2) throw new Error('รหัสลิงก์สั้นไม่ถูกต้อง');
+  const provider = clean.charAt(0);
+  const remoteId = clean.slice(1);
+  let compressedStr = '';
+
+  if (provider === '1') {
+    const res = await fetch('https://jsonblob.com/api/jsonBlob/' + encodeURIComponent(remoteId), {
+      headers: { 'Accept': 'application/json' }
+    });
+    if (!res.ok) throw new Error('ไม่พบข้อมูลลิงก์บนคลาวด์ หรือลิงก์ถูกลบแล้ว');
+    const obj = await res.json();
+    compressedStr = obj && obj.d ? obj.d : '';
+  } else if (provider === '2') {
+    const res = await fetch('https://bytebin.lucko.me/' + encodeURIComponent(remoteId));
+    if (!res.ok) throw new Error('ไม่พบข้อมูลลิงก์บนคลาวด์ หรือลิงก์ถูกลบแล้ว');
+    compressedStr = (await res.text()).trim();
+  } else if (provider === '3') {
+    const res = await fetch('https://dpaste.com/' + encodeURIComponent(remoteId) + '.txt');
+    if (!res.ok) throw new Error('ไม่พบข้อมูลลิงก์บนคลาวด์ หรือลิงก์ถูกลบแล้ว');
+    compressedStr = (await res.text()).trim();
+  } else if (provider === '4') {
+    const res = await fetch('https://paste.rs/' + encodeURIComponent(remoteId));
+    if (!res.ok) throw new Error('ไม่พบข้อมูลลิงก์บนคลาวด์ หรือลิงก์ถูกลบแล้ว');
+    compressedStr = (await res.text()).trim();
+  } else {
+    throw new Error('รูปแบบรหัสลิงก์ไม่รองรับ');
+  }
+
+  if (!compressedStr) throw new Error('ข้อมูลหน้าเว็บว่างเปล่า');
+  const jsonStr = await decompressCompactPayload(compressedStr);
+  return JSON.parse(jsonStr);
 }
 
 // Backward-compatible LZ decoder for legacy #share= links
@@ -888,7 +1832,133 @@ const LZUri = (function() {
       if (enlargeIn == 0) { enlargeIn = Math.pow(2, numBits); numBits++; }
     }
   }
+  function _compress(uncompressed, bitsPerChar, getCharFromInt) {
+    if (uncompressed == null) return "";
+    let i, value, context_dictionary = {}, context_dictionaryToCreate = {}, context_c = "", context_wc = "", context_w = "",
+        context_enlargeIn = 2, context_dictSize = 3, context_numBits = 2, context_data = [], context_data_val = 0, context_data_position = 0, ii;
+    for (ii = 0; ii < uncompressed.length; ii += 1) {
+      context_c = uncompressed.charAt(ii);
+      if (!Object.prototype.hasOwnProperty.call(context_dictionary, context_c)) {
+        context_dictionary[context_c] = context_dictSize++;
+        context_dictionaryToCreate[context_c] = true;
+      }
+      context_wc = context_w + context_c;
+      if (Object.prototype.hasOwnProperty.call(context_dictionary, context_wc)) {
+        context_w = context_wc;
+      } else {
+        if (Object.prototype.hasOwnProperty.call(context_dictionaryToCreate, context_w)) {
+          if (context_w.charCodeAt(0) < 256) {
+            for (i = 0; i < context_numBits; i++) {
+              context_data_val = (context_data_val << 1);
+              if (context_data_position == bitsPerChar - 1) { context_data_position = 0; context_data.push(getCharFromInt(context_data_val)); context_data_val = 0; }
+              else { context_data_position++; }
+            }
+            value = context_w.charCodeAt(0);
+            for (i = 0; i < 8; i++) {
+              context_data_val = (context_data_val << 1) | (value & 1);
+              if (context_data_position == bitsPerChar - 1) { context_data_position = 0; context_data.push(getCharFromInt(context_data_val)); context_data_val = 0; }
+              else { context_data_position++; }
+              value = value >> 1;
+            }
+          } else {
+            value = 1;
+            for (i = 0; i < context_numBits; i++) {
+              context_data_val = (context_data_val << 1) | value;
+              if (context_data_position == bitsPerChar - 1) { context_data_position = 0; context_data.push(getCharFromInt(context_data_val)); context_data_val = 0; }
+              else { context_data_position++; }
+              value = 0;
+            }
+            value = context_w.charCodeAt(0);
+            for (i = 0; i < 16; i++) {
+              context_data_val = (context_data_val << 1) | (value & 1);
+              if (context_data_position == bitsPerChar - 1) { context_data_position = 0; context_data.push(getCharFromInt(context_data_val)); context_data_val = 0; }
+              else { context_data_position++; }
+              value = value >> 1;
+            }
+          }
+          context_enlargeIn--;
+          if (context_enlargeIn == 0) { context_enlargeIn = Math.pow(2, context_numBits); context_numBits++; }
+          delete context_dictionaryToCreate[context_w];
+        } else {
+          value = context_dictionary[context_w];
+          for (i = 0; i < context_numBits; i++) {
+            context_data_val = (context_data_val << 1) | (value & 1);
+            if (context_data_position == bitsPerChar - 1) { context_data_position = 0; context_data.push(getCharFromInt(context_data_val)); context_data_val = 0; }
+            else { context_data_position++; }
+            value = value >> 1;
+          }
+        }
+        context_enlargeIn--;
+        if (context_enlargeIn == 0) { context_enlargeIn = Math.pow(2, context_numBits); context_numBits++; }
+        context_dictionary[context_wc] = context_dictSize++;
+        context_w = String(context_c);
+      }
+    }
+    if (context_w !== "") {
+      if (Object.prototype.hasOwnProperty.call(context_dictionaryToCreate, context_w)) {
+        if (context_w.charCodeAt(0) < 256) {
+          for (i = 0; i < context_numBits; i++) {
+            context_data_val = (context_data_val << 1);
+            if (context_data_position == bitsPerChar - 1) { context_data_position = 0; context_data.push(getCharFromInt(context_data_val)); context_data_val = 0; }
+            else { context_data_position++; }
+          }
+          value = context_w.charCodeAt(0);
+          for (i = 0; i < 8; i++) {
+            context_data_val = (context_data_val << 1) | (value & 1);
+            if (context_data_position == bitsPerChar - 1) { context_data_position = 0; context_data.push(getCharFromInt(context_data_val)); context_data_val = 0; }
+            else { context_data_position++; }
+            value = value >> 1;
+          }
+        } else {
+          value = 1;
+          for (i = 0; i < context_numBits; i++) {
+            context_data_val = (context_data_val << 1) | value;
+            if (context_data_position == bitsPerChar - 1) { context_data_position = 0; context_data.push(getCharFromInt(context_data_val)); context_data_val = 0; }
+            else { context_data_position++; }
+            value = 0;
+          }
+          value = context_w.charCodeAt(0);
+          for (i = 0; i < 16; i++) {
+            context_data_val = (context_data_val << 1) | (value & 1);
+            if (context_data_position == bitsPerChar - 1) { context_data_position = 0; context_data.push(getCharFromInt(context_data_val)); context_data_val = 0; }
+            else { context_data_position++; }
+            value = value >> 1;
+          }
+        }
+        context_enlargeIn--;
+        if (context_enlargeIn == 0) { context_enlargeIn = Math.pow(2, context_numBits); context_numBits++; }
+        delete context_dictionaryToCreate[context_w];
+      } else {
+        value = context_dictionary[context_w];
+        for (i = 0; i < context_numBits; i++) {
+          context_data_val = (context_data_val << 1) | (value & 1);
+          if (context_data_position == bitsPerChar - 1) { context_data_position = 0; context_data.push(getCharFromInt(context_data_val)); context_data_val = 0; }
+          else { context_data_position++; }
+          value = value >> 1;
+        }
+      }
+      context_enlargeIn--;
+      if (context_enlargeIn == 0) { context_enlargeIn = Math.pow(2, context_numBits); context_numBits++; }
+    }
+    value = 2;
+    for (i = 0; i < context_numBits; i++) {
+      context_data_val = (context_data_val << 1) | (value & 1);
+      if (context_data_position == bitsPerChar - 1) { context_data_position = 0; context_data.push(getCharFromInt(context_data_val)); context_data_val = 0; }
+      else { context_data_position++; }
+      value = value >> 1;
+    }
+    while (true) {
+      context_data_val = (context_data_val << 1);
+      if (context_data_position == bitsPerChar - 1) { context_data.push(getCharFromInt(context_data_val)); break; }
+      else context_data_position++;
+    }
+    return context_data.join('');
+  }
   return {
+    compressToEncodedURIComponent: function(input) {
+      if (input == null) return "";
+      return _compress(input, 6, function(a) { return keyStrUriSafe.charAt(a); });
+    },
     decompressFromEncodedURIComponent: function(input) {
       if (!input) return null;
       input = input.replace(/ /g, "+");
@@ -916,9 +1986,10 @@ async function createStarterProject() {
   currentProjectName = 'm7-project';
   currentProjectId = 'proj-' + Date.now();
   currentShortSlug = generateShortSlug();
+  currentCloudCode = null;
   currentFiles = {
     'index.html': {
-      text: '<!DOCTYPE html>\n<html lang="th">\n<head>\n  <meta charset="UTF-8" />\n  <meta name="viewport" content="width=device-width, initial-scale=1.0" />\n  <title>M7 ค่าย — หน้าเว็บตัวอย่าง</title>\n  <link rel="stylesheet" href="style.css" />\n</head>\n<body>\n  <div class="card">\n    <h1>M7 ค่าย พร้อมรัน 🚀</h1>\n    <p>สร้างลิงก์สั้นบนเว็บคุณเอง พร้อมตั้งเวลาหมดอายุได้ทันที</p>\n    <button id="testBtn">ทดสอบการทำงาน</button>\n    <div id="out"></div>\n  </div>\n  <script src="app.js"></' + 'script>\n</body>\n</html>',
+      text: '<!DOCTYPE html>\n<html lang="th">\n<head>\n  <meta charset="UTF-8" />\n  <meta name="viewport" content="width=device-width, initial-scale=1.0" />\n  <title>M7 ค่าย — หน้าเว็บตัวอย่าง</title>\n  <link rel="stylesheet" href="style.css" />\n</head>\n<body>\n  <div class="card">\n    <h1>M7 ค่าย พร้อมรัน 🚀</h1>\n    <p>ลิงก์สั้นเปิดข้ามมือถือได้ทุกเครื่อง พร้อมตั้งเวลาหมดอายุ</p>\n    <button id="testBtn">ทดสอบการทำงาน</button>\n    <div id="out"></div>\n  </div>\n  <script src="app.js"></' + 'script>\n</body>\n</html>',
       mime: 'text/html',
       isBinary: false
     },
@@ -945,10 +2016,11 @@ dropZone.addEventListener('dragover', function(e) { e.preventDefault(); });
 dropZone.addEventListener('drop', async function(e) { e.preventDefault(); if (e.dataTransfer.files.length) await processUploadedFile(e.dataTransfer.files[0]); });
 
 async function processUploadedFile(file) {
-  showToast('⏳ กำลังแตกไฟล์และสร้างลิงก์สั้น...');
+  showToast('⏳ กำลังแตกไฟล์และสร้างลิงก์สั้นข้ามเครื่อง...');
   currentProjectName = file.name.replace(/\.[^/.]+$/, '') || 'm7-web';
   currentProjectId = 'proj-' + Date.now();
   currentShortSlug = generateShortSlug();
+  currentCloudCode = null;
   currentFiles = {};
   try {
     if (file.name.toLowerCase().endsWith('.zip')) {
@@ -996,11 +2068,19 @@ async function extractZipBuffer(arrayBuffer) {
     let fileBytes;
     if (method === 0) { fileBytes = compData; }
     else if (method === 8) {
-      const ds = new DecompressionStream('deflate-raw');
-      const writer = ds.writable.getWriter();
-      writer.write(compData);
-      writer.close();
-      fileBytes = new Uint8Array(await new Response(ds.readable).arrayBuffer());
+      if ('DecompressionStream' in window) {
+        try {
+          const ds = new DecompressionStream('deflate-raw');
+          const writer = ds.writable.getWriter();
+          writer.write(compData);
+          writer.close();
+          fileBytes = new Uint8Array(await new Response(ds.readable).arrayBuffer());
+        } catch (e) {
+          fileBytes = pureJsInflateRawBytes(compData);
+        }
+      } else {
+        fileBytes = pureJsInflateRawBytes(compData);
+      }
     } else { continue; }
     rawEntries.push({ fileName: fileName, fileBytes: fileBytes });
   }
@@ -1377,7 +2457,9 @@ async function onExpiryChanged() {
   }
 }
 
-// Short Link + Expiry Engine (1 Day / 1 Year / Permanent) — Zero GitHub
+// =========================================================================
+// MAIN SAVE & SHORT LINK GENERATOR (Cross-Device Cloud #g= + Expiry)
+// =========================================================================
 async function saveAndGeneratePublicLink(silent) {
   if (Object.keys(currentFiles).length === 0) return;
   if (!currentProjectId) currentProjectId = 'proj-' + Date.now();
@@ -1390,14 +2472,25 @@ async function saveAndGeneratePublicLink(silent) {
   const expiresAt = computeExpiryTimestamp(expiryMode);
 
   updateBtn.disabled = true;
-  urlInput.value = '⏳ กำลังสร้างลิงก์สั้น...';
+  urlInput.value = '⏳ กำลังซิงก์ขึ้นคลาวด์และสร้างลิงก์สั้น...';
 
   const baseUrl = getEffectiveBaseUrl();
-  const engineMode = safeGetItem(LINK_MODE_KEY) || 'short-self';
+  const engineMode = safeGetItem(LINK_MODE_KEY) || 'cloud-short';
   const customApiUrl = (safeGetItem(CUSTOM_API_KEY) || '').trim();
   let shareUrl = '';
 
-  // 1. Custom Self-Hosted Server API (if user configured their own server endpoint)
+  const secCfg = loadSecurityConfig();
+  const payloadObj = {
+    n: currentProjectName,
+    f: currentFiles,
+    e: expiresAt,
+    m: expiryMode,
+    o: getCreatorMeta().name,
+    g: secCfg.enabled ? 1 : 0,
+    oe: secCfg.ownerEmail
+  };
+
+  // 1. Custom Self-Hosted Server API (if configured)
   if (engineMode === 'self-api' && customApiUrl && customApiUrl.startsWith('http')) {
     try {
       const res = await fetch(customApiUrl, {
@@ -1425,31 +2518,29 @@ async function saveAndGeneratePublicLink(silent) {
     } catch (e) {}
   }
 
-  // 2. Embed-Self mode (Compact Deflate-Raw hash when user wants portable cross-device URL without backend)
-  if (!shareUrl && engineMode === 'embed-self') {
-    const compactPayload = JSON.stringify({
-      n: currentProjectName,
-      f: currentFiles,
-      e: expiresAt,
-      m: expiryMode,
-      o: getCreatorMeta().name
-    });
-    const compressed = await compressCompactPayload(compactPayload);
+  // 2. Default: Cross-Device Cloud Short Link (#g=<short-id>) -> Opens on ANY phone/browser!
+  if (!shareUrl && engineMode !== 'embed-self') {
+    const cloudCode = await uploadToCrossDeviceCloud(payloadObj);
+    if (cloudCode) {
+      currentCloudCode = cloudCode;
+      shareUrl = baseUrl + '#g=' + cloudCode;
+      modeTag.className = 'link-mode-tag tag-cloud';
+      modeTag.textContent = '☁️ ลิงก์สั้นเปิดได้ทุกเครื่อง (' + getExpiryLabel(expiryMode) + ')';
+    }
+  }
+
+  // 3. Fallback / Embed-Self mode (#c=...) -> Works offline or if cloud APIs are blocked
+  if (!shareUrl) {
+    const compressed = await compressCompactPayload(JSON.stringify(payloadObj));
     shareUrl = baseUrl + '#c=' + compressed;
     modeTag.className = 'link-mode-tag tag-public';
     modeTag.textContent = '📦 ลิงก์ฝังโค้ดบีบอัด (' + getExpiryLabel(expiryMode) + ')';
   }
 
-  // 3. Default: Ultra-Short Link (#s=xxxxxx) stored directly on your website's DB
-  if (!shareUrl) {
-    shareUrl = baseUrl + '#s=' + currentShortSlug;
-    modeTag.className = 'link-mode-tag tag-public';
-    modeTag.textContent = '⚡ ลิงก์สั้น (' + getExpiryLabel(expiryMode) + ')';
-  }
-
   const record = {
     id: currentProjectId,
     slug: currentShortSlug,
+    cloudCode: currentCloudCode,
     name: currentProjectName,
     files: currentFiles,
     shareUrl: shareUrl,
@@ -1471,7 +2562,7 @@ async function saveAndGeneratePublicLink(silent) {
   } catch (e) {}
 
   if (!silent) {
-    showToast('✅ สร้างลิงก์สั้นสำเร็จ (' + getExpiryLabel(expiryMode) + ')!');
+    showToast('✅ สร้างลิงก์สั้นสำเร็จ! เปิดบนมือถือเครื่องอื่นได้ทันที (' + getExpiryLabel(expiryMode) + ')');
   }
 }
 
@@ -1499,14 +2590,36 @@ function applyLoadedOwnerInfo(data) {
   document.title = titleName + ' • M7 ค่าย';
 }
 
-// Load by Short Slug (#s=xxxxxx)
+// Load by Cross-Device Cloud Short Code (#g=...)
+async function loadFromCloudShortCode(cloudCode) {
+  if (!isGeneratedShareHash() && !enforceOwnerGuard()) { showLoading(false); return; }
+  showLoading(true, '☁️ กำลังเปิดหน้าเว็บ M7 ค่าย...');
+  try {
+    const data = await fetchFromCrossDeviceCloud(cloudCode);
+    if (!data || !data.f) throw new Error('ข้อมูลลิงก์ไม่ถูกต้องหรือเสียหาย');
+    if (isLinkExpired(data.e)) {
+      throw new Error('⏰ ลิงก์นี้หมดอายุการใช้งานแล้ว (ครบกำหนด ' + formatExpiryDate(data.e) + ')');
+    }
+    currentCloudCode = cloudCode;
+    currentProjectName = data.n || 'm7-web';
+    currentFiles = data.f || {};
+    applyLoadedOwnerInfo(data);
+    document.body.classList.add('shared-mode');
+    runActiveFileNow();
+    showLoading(false);
+  } catch (e) {
+    showLoading(true, '', '❌ ' + e.message);
+  }
+}
+
+// Load by Local Short Slug (#s=xxxxxx)
 async function loadFromShortSlug(slug) {
+  if (!isGeneratedShareHash() && !enforceOwnerGuard()) { showLoading(false); return; }
   showLoading(true, '⚡ กำลังเปิดลิงก์สั้น M7 ค่าย...');
   try {
     const customApiUrl = (safeGetItem(CUSTOM_API_KEY) || '').trim();
     let record = await getProjectBySlug(slug);
 
-    // If not in local DB and Custom API is configured, fetch from user's server API
     if (!record && customApiUrl && customApiUrl.startsWith('http')) {
       const sep = customApiUrl.includes('?') ? '&' : '?';
       const res = await fetch(customApiUrl + sep + 's=' + encodeURIComponent(slug));
@@ -1514,7 +2627,7 @@ async function loadFromShortSlug(slug) {
     }
 
     if (!record || !record.files) {
-      throw new Error('ไม่พบข้อมูลลิงก์สั้นรหัส "' + slug + '" (หากเปิดข้ามเครื่อง กรุณาเชื่อมต่อ Custom API บนเว็บของคุณ หรือใช้โหมดลิงก์ฝังโค้ดบีบอัด)');
+      throw new Error('ไม่พบข้อมูลลิงก์สั้นรหัส "' + slug + '" (กรุณากดปุ่ม "💾 บันทึก & อัปเดตลิงก์" ใหม่เพื่อรับลิงก์ Cloud ที่เปิดข้ามเครื่องได้)');
     }
 
     if (isLinkExpired(record.expiresAt)) {
@@ -1536,6 +2649,7 @@ async function loadFromShortSlug(slug) {
 
 // Load by Compact Deflate-Raw Hash (#c=...)
 async function loadFromCompressedHash(encoded) {
+  if (!isGeneratedShareHash() && !enforceOwnerGuard()) { showLoading(false); return; }
   showLoading(true, '🌐 กำลังเปิดหน้าเว็บ M7 ค่าย...');
   try {
     const jsonStr = await decompressCompactPayload(encoded);
@@ -1557,6 +2671,7 @@ async function loadFromCompressedHash(encoded) {
 
 // Legacy #share= support
 async function loadFromPublicShareHash(encoded) {
+  if (!isGeneratedShareHash() && !enforceOwnerGuard()) { showLoading(false); return; }
   showLoading(true, '🌐 กำลังเปิดหน้าเว็บ...');
   try {
     let cleaned = (encoded || '').replace(/\s+/g, '');
@@ -1580,6 +2695,7 @@ async function loadFromPublicShareHash(encoded) {
 }
 
 async function loadFromLocalProject(projId) {
+  if (!isGeneratedShareHash() && !enforceOwnerGuard()) { showLoading(false); return; }
   const record = await getProjectFromDB(projId);
   if (!record) { showLoading(true, '', '⚠️ ไม่พบข้อมูลโปรเจกต์นี้'); return; }
   if (isLinkExpired(record.expiresAt)) {
@@ -1615,7 +2731,7 @@ function clearShareSettings() {
   safeRemoveItem(LINK_MODE_KEY);
   safeRemoveItem(CUSTOM_API_KEY);
   document.getElementById('customBaseUrlInput').value = '';
-  document.getElementById('linkEngineModeSelect').value = 'short-self';
+  document.getElementById('linkEngineModeSelect').value = 'cloud-short';
   document.getElementById('customApiUrlInput').value = '';
   document.getElementById('customApiGroup').style.display = 'none';
   showToast('ล้างค่าการตั้งค่าลิงก์แล้ว');
@@ -1671,6 +2787,7 @@ async function loadSavedIntoEditor(id) {
   if (!p) return;
   currentProjectId = p.id;
   currentShortSlug = p.slug || generateShortSlug();
+  currentCloudCode = p.cloudCode || null;
   currentProjectName = p.name;
   currentFiles = p.files;
   document.getElementById('linkExpirySelect').value = p.expiryMode || 'perm';
