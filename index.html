@@ -386,6 +386,21 @@ body.shared-mode iframe#previewFrame {
   <button onclick="openModal('shareOptionsModal')">⚙️ ระบบลิงก์</button>
 </div>
 
+<!-- Standalone Link System #2 -->
+<section id="standaloneLinkBar" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:11px 14px;margin:8px 12px;border:1px solid rgba(34,211,238,.35);border-radius:12px;background:linear-gradient(110deg,rgba(34,211,238,.09),rgba(139,92,246,.08));">
+  <div style="min-width:180px;flex:1;">
+    <div style="font-weight:800;color:var(--text-main);">🧩 ระบบที่ 2 — ลิงก์เว็บแยกอิสระ</div>
+    <div style="font-size:11px;color:var(--text-muted);margin-top:3px;">สร้างไฟล์เว็บเดี่ยว ไม่ฝังตัวโหลด M7/SMG</div>
+  </div>
+  <button class="btn-info" onclick="openStandaloneLinkModal()">⚙️ ตั้งค่าลิงก์แยก</button>
+  <button class="btn-success" id="publishStandaloneBtn" onclick="publishStandaloneLink()">🚀 สร้างลิงก์แยกอิสระ</button>
+  <button onclick="downloadStandaloneIndependent()">📥 ดาวน์โหลด HTML เดี่ยว</button>
+</section>
+<div id="standaloneResult" style="display:none;margin:0 12px 10px;padding:10px 12px;border:1px solid var(--border);border-radius:10px;background:var(--panel);font-size:12px;">
+  <div id="standaloneStatus" style="margin-bottom:7px;"></div>
+  <div style="display:flex;gap:7px;flex-wrap:wrap;"><input id="standaloneUrlOutput" class="input-box" readonly style="flex:1;min-width:180px;" placeholder="ลิงก์เว็บแยกอิสระจะแสดงที่นี่"/><button class="btn-primary" onclick="copyStandaloneUrl()">📋 คัดลอก</button></div>
+</div>
+
 <div class="mobile-tabs">
   <button class="tab-btn active" data-tab="preview" onclick="switchTab('preview')">🌐 หน้าเว็บจริง</button>
   <button class="tab-btn" data-tab="code" onclick="switchTab('code')">💻 โค้ด & แก้ไข</button>
@@ -599,6 +614,20 @@ body.shared-mode iframe#previewFrame {
       <button onclick="closeModal('savedModal')">✕</button>
     </div>
     <div class="modal-body" id="savedListContainer"></div>
+  </div>
+</div>
+
+<!-- Independent standalone publishing settings -->
+<div id="standaloneLinkModal" class="modal-backdrop">
+  <div class="modal">
+    <div class="modal-head"><span>🧩 ตั้งค่าระบบลิงก์แยกอิสระ (ตัวที่ 2)</span><button onclick="closeModal('standaloneLinkModal')">✕</button></div>
+    <div class="modal-body">
+      <div class="success-box"><b>การทำงาน:</b> M7 จะรวม HTML, CSS, JavaScript และไฟล์รูป/สื่อภายในโปรเจกต์เป็น HTML เดี่ยว โดยไม่ใส่ M7 Runtime Bridge และไม่ใช้ตัวโหลด #g= ของระบบลิงก์ที่ 1</div>
+      <div class="field-group"><label>ชื่อหน้าเว็บ</label><input id="standaloneNameInput" class="input-box" placeholder="ชื่อโปรเจกต์" /></div>
+      <div class="field-group"><label>URL API สำหรับเผยแพร่ไฟล์เป็นหน้าเว็บจริง (จำเป็นสำหรับลิงก์ https:// แยกจาก M7)</label><input id="standaloneApiInput" class="input-box" type="url" placeholder="https://your-domain.com/api/m7/standalone" /></div>
+      <div class="info-box">API ปลายทางต้องรองรับ POST JSON: { name, html, files, slug } และตอบกลับ { url: "https://..." } โดยต้องนำ HTML ไปโฮสต์ให้เปิดได้โดยตรง หากยังไม่มี API นี้ สามารถดาวน์โหลด HTML เดี่ยวไปอัปโหลดบนโฮสต์ของคุณได้</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;"><button class="btn-primary" style="flex:1;justify-content:center;" onclick="saveStandaloneSettings()">💾 บันทึกการตั้งค่า</button><button onclick="closeModal('standaloneLinkModal')">ปิด</button></div>
+    </div>
   </div>
 </div>
 
@@ -840,6 +869,7 @@ const ACCOUNT_KEY = 'zipsandbox_user_account';
 const CUSTOM_BASE_KEY = 'zipsandbox_custom_base_url';
 const LINK_MODE_KEY = 'zipsandbox_link_engine_mode_v14';
 const CUSTOM_API_KEY = 'zipsandbox_custom_api_url';
+const STANDALONE_API_KEY = 'm7_standalone_publish_api_v1';
 const GUI_PREFS_KEY = 'zipsandbox_gui_prefs_m7';
 const M7_CONNECTORS_KEY = 'm7_connected_sites_v1';
 const M7_ACTIVE_CONNECTOR_KEY = 'm7_active_site_v1';
@@ -2652,7 +2682,7 @@ window.addEventListener('message', function(ev) {
   }
 });
 
-function buildBundledHtml(filesMap, targetHtmlKey, overrideLinkUrl) {
+function buildBundledHtml(filesMap, targetHtmlKey, overrideLinkUrl, standaloneMode) {
   var keys = Object.keys(filesMap || {});
   var manifest = analyzeProjectRuntimeManifest(filesMap, false);
   var runtimeCfg = getM7RuntimeConfig();
@@ -2667,7 +2697,7 @@ function buildBundledHtml(filesMap, targetHtmlKey, overrideLinkUrl) {
 
   var currentShareVal = overrideLinkUrl || (document.getElementById('shareUrlInput') && document.getElementById('shareUrlInput').value) || '';
   if (currentShareVal.startsWith('⏳')) currentShareVal = '';
-  var bridgeTag = (runtimeCfg.autoInjectBridge !== false) ? buildM7RuntimeBridgeScript(filesMap, manifest, currentShareVal) : '';
+  var bridgeTag = (!standaloneMode && runtimeCfg.autoInjectBridge !== false) ? buildM7RuntimeBridgeScript(filesMap, manifest, currentShareVal) : '';
 
   if (!htmlKey) {
     var cssAll = keys.filter(function(k) { return k.toLowerCase().endsWith('.css'); }).map(function(k) { return filesMap[k].text || ''; }).join('\n');
@@ -2815,6 +2845,101 @@ async function onExpiryChanged() {
   if (Object.keys(currentFiles).length > 0) {
     await saveAndGeneratePublicLink(false);
   }
+}
+
+// =========================================================================
+// M7 SYSTEM #2 — INDEPENDENT STANDALONE HTML PUBLISHER
+// This creates a self-contained HTML artifact without the M7 runtime bridge.
+// A real https URL requires a hosting endpoint that stores and serves that HTML.
+// =========================================================================
+function openStandaloneLinkModal() {
+  var name = document.getElementById('standaloneNameInput');
+  var api = document.getElementById('standaloneApiInput');
+  if (name) name.value = currentProjectName || 'm7-project';
+  if (api) api.value = safeGetItem(STANDALONE_API_KEY) || '';
+  openModal('standaloneLinkModal');
+}
+function saveStandaloneSettings() {
+  var api = (document.getElementById('standaloneApiInput').value || '').trim();
+  if (api && !/^https:\/\//i.test(api)) return showToast('URL API ต้องขึ้นต้นด้วย https://');
+  safeSetItem(STANDALONE_API_KEY, api);
+  var name = (document.getElementById('standaloneNameInput').value || '').trim();
+  if (name) currentProjectName = name;
+  closeModal('standaloneLinkModal');
+  showToast('บันทึกการตั้งค่าระบบลิงก์แยกแล้ว');
+}
+function buildIndependentHtml() {
+  if (!Object.keys(currentFiles || {}).length) throw new Error('กรุณาเปิดหรืออัปโหลดโปรเจกต์ก่อน');
+  // The fourth argument disables the M7/SMG runtime bridge injection.
+  return buildBundledHtml(currentFiles, null, '', true);
+}
+function downloadStandaloneIndependent() {
+  try {
+    var html = buildIndependentHtml();
+    var blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = (currentProjectName || 'm7-project').replace(/[^a-z0-9_-]+/gi, '-') + '-standalone.html';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function(){ URL.revokeObjectURL(url); }, 1500);
+    var box = document.getElementById('standaloneResult');
+    box.style.display = 'block';
+    document.getElementById('standaloneStatus').textContent = '📦 สร้าง HTML เดี่ยวแล้ว — ไฟล์นี้ไม่ต้องเปิดผ่าน M7 แต่ถ้าต้องการลิงก์ https:// ต้องนำไฟล์ไปโฮสต์';
+    document.getElementById('standaloneUrlOutput').value = '';
+  } catch (e) { showToast(e.message || 'สร้างไฟล์ไม่สำเร็จ'); }
+}
+async function publishStandaloneLink() {
+  var btn = document.getElementById('publishStandaloneBtn');
+  var box = document.getElementById('standaloneResult');
+  var status = document.getElementById('standaloneStatus');
+  var out = document.getElementById('standaloneUrlOutput');
+  try {
+    var html = buildIndependentHtml();
+    var api = (safeGetItem(STANDALONE_API_KEY) || '').trim();
+    if (!api) {
+      box.style.display = 'block';
+      status.textContent = '⚠️ ยังไม่ได้ตั้งค่า API สำหรับโฮสต์หน้าเว็บจริง ระบบจะให้ดาวน์โหลด HTML เดี่ยวแทน — ตั้งค่า API ได้ที่ปุ่ม “ตั้งค่าลิงก์แยก”';
+      out.value = '';
+      downloadStandaloneIndependent();
+      return;
+    }
+    btn.disabled = true; btn.textContent = '⏳ กำลังเผยแพร่...';
+    status.textContent = 'กำลังส่งไฟล์ HTML เดี่ยวไปยังโฮสต์...';
+    box.style.display = 'block'; out.value = '';
+    var response = await fetch(api, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+      body: JSON.stringify({
+        name: currentProjectName || 'm7-project',
+        slug: (currentShortSlug || generateShortSlug()) + '-standalone',
+        html: html,
+        files: currentFiles,
+        mode: 'standalone-html',
+        independent: true,
+        injectM7Bridge: false,
+        createdAt: new Date().toISOString()
+      })
+    });
+    if (!response.ok) throw new Error('โฮสต์ตอบกลับ HTTP ' + response.status);
+    var data = await response.json();
+    if (!data || !data.url || !/^https:\/\//i.test(data.url)) throw new Error('API ต้องตอบกลับ { url: "https://..." }');
+    out.value = data.url;
+    status.textContent = '✅ เผยแพร่สำเร็จ — ลิงก์นี้เปิด HTML ที่โฮสต์โดยตรง ไม่ต้องโหลดผ่านหน้า M7';
+    showToast('สร้างลิงก์แยกอิสระสำเร็จ');
+  } catch (e) {
+    box.style.display = 'block';
+    status.textContent = '❌ เผยแพร่ลิงก์ไม่สำเร็จ: ' + (e.message || 'เกิดข้อผิดพลาด') + ' — คุณยังดาวน์โหลด HTML เดี่ยวไปโฮสต์เองได้';
+    showToast('สร้างลิงก์ไม่สำเร็จ');
+  } finally {
+    btn.disabled = false; btn.textContent = '🚀 สร้างลิงก์แยกอิสระ';
+  }
+}
+function copyStandaloneUrl() {
+  var value = (document.getElementById('standaloneUrlOutput').value || '').trim();
+  if (!value) return showToast('ยังไม่มีลิงก์ให้คัดลอก');
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(value).then(function(){showToast('คัดลอกลิงก์แล้ว');}).catch(function(){showToast('คัดลอกไม่สำเร็จ');});
+  else { var el=document.getElementById('standaloneUrlOutput'); el.select(); document.execCommand('copy'); showToast('คัดลอกลิงก์แล้ว'); }
 }
 
 // =========================================================================
