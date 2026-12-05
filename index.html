@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>M7 ค่าย — Cloud Short Link & GUI Studio</title>
+<title>M7 ULTRA API LINK — Auto Integration Studio</title>
 <style>
 :root {
   --bg-dark: #060a13;
@@ -351,12 +351,12 @@ body.shared-mode iframe#previewFrame {
   <div class="brand">
     <div class="logo" id="brandLogo">M7</div>
     <span id="brandTitle">M7 ค่าย</span>
-    <span class="badge">CLOUD SHORT LINK</span>
+    <span class="badge">ULTRA LINK + AUTO API</span>
   </div>
   <div class="top-actions">
     <button onclick="openModal('guiModal')">🎨 ตกแต่ง GUI</button>
     <button onclick="openModal('savedModal')">📂 ที่บันทึก (<span id="savedCount">0</span>)</button>
-    <button onclick="openModal('connectorModal')">🔌 เว็บไซต์เชื่อมต่อ</button>
+    <button onclick="openConnectorManager()">🔌 เว็บไซต์เชื่อมต่อ</button>
     <button onclick="openModal('accountModal')" id="accountBtn">👤 สมัครอีเมล</button>
     <button class="btn-primary" onclick="triggerFilePick()">+ อัปโหลด ZIP/HTML</button>
   </div>
@@ -710,6 +710,30 @@ body.shared-mode iframe#previewFrame {
         </div>
         <div id="m7ProtectionFeedback" class="info-box" style="margin-top:10px;">ยังไม่ได้ยืนยันอีเมล</div>
       </div>
+      <div class="field-group" style="border:1px solid var(--primary);border-radius:12px;padding:12px;background:rgba(99,102,241,.07);">
+        <label style="display:flex;align-items:center;gap:9px;font-weight:800;">
+          <input id="m7ApiAutoEnabled" type="checkbox" checked style="width:18px;height:18px;" onchange="setM7ApiAutoEnabled(this.checked)">
+          ⚡ เปิด M7 Auto API สำหรับเว็บที่เผยแพร่
+        </label>
+        <div class="info-box" style="margin-top:8px;">
+          เมื่อเผยแพร่โปรเจกต์ M7 จะฝัง SDK สาธารณะลงในหน้าเว็บให้อัตโนมัติ โดยใช้ Project ID ของโปรเจกต์นั้น เว็บปลายทางจึงเรียกอ่านข้อมูลและส่ง Event กลับ M7 ได้ ไม่ฝัง API Key ลับลงในหน้าเว็บ
+        </div>
+        <div style="display:flex;gap:7px;flex-wrap:wrap;">
+          <button class="btn-info" style="flex:1;justify-content:center;" onclick="showM7ApiExample()">📘 ดูตัวอย่าง API</button>
+          <button class="btn-primary" style="flex:1;justify-content:center;" onclick="copyM7ApiExample()">📋 คัดลอก SDK</button>
+        </div>
+        <textarea id="m7ApiExample" class="input-box" rows="7" readonly style="display:none;margin-top:8px;font-family:monospace;font-size:11px;white-space:pre;" spellcheck="false"></textarea>
+        <div class="info-box" style="margin-top:8px;">
+          <b>Backend ต้องรองรับ API เพิ่มเติม:</b><br>
+          • GET /m7/public/projects/{projectId}/data — อ่านข้อมูลสาธารณะของโปรเจกต์<br>
+          • PUT /m7/public/projects/{projectId}/data — เขียนข้อมูล โดยต้องตรวจ User Session Token<br>
+          • POST /m7/public/projects/{projectId}/events — ส่ง Event พร้อมจำกัดอัตราการเรียก<br>
+          • ตรวจ Origin/สิทธิ์โปรเจกต์, CORS allowlist, rate limit และขนาด payload ทุกครั้ง
+        </div>
+        <div class="error-banner" style="margin-top:8px;">
+          SDK เป็น Public Client จึงไม่มี Secret Key ฝังอยู่ การอ่านข้อมูลต้องเป็นข้อมูลที่อนุญาตให้เปิดเผย ส่วนการเขียนต้องใช้ Session Token ของผู้ใช้ที่ล็อกอินกับเว็บปลายทาง ห้ามนำ API Key หลักของเซิร์ฟเวอร์มาใส่ใน HTML
+        </div>
+      </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
         <button class="btn-info" style="flex:1;justify-content:center;" onclick="testWebsiteConnector()">🔎 ทดสอบการเชื่อมต่อ</button>
         <button class="btn-primary" style="flex:1;justify-content:center;" onclick="saveWebsiteConnector()">➕ บันทึกเว็บไซต์</button>
@@ -773,6 +797,7 @@ const GUI_PREFS_KEY = 'zipsandbox_gui_prefs_m7';
 const M7_CONNECTORS_KEY = 'm7_connected_sites_v1';
 const M7_ACTIVE_CONNECTOR_KEY = 'm7_active_site_v1';
 const M7_CONNECTOR_TOKEN_PREFIX = 'm7_site_token_';
+const M7_API_AUTO_KEY = 'm7_api_auto_connect_v1';
 
 function isNonHttpOrigin() { return window.location.protocol !== 'http:' && window.location.protocol !== 'https:'; }
 
@@ -2391,6 +2416,79 @@ async function saveM7SecuritySettings() {
   if (cfg.autoSync) await saveAndGeneratePublicLink(true);
 }
 
+function isM7ApiAutoEnabled() {
+  return safeGetItem(M7_API_AUTO_KEY) !== 'false';
+}
+function setM7ApiAutoEnabled(enabled) {
+  safeSetItem(M7_API_AUTO_KEY, enabled ? 'true' : 'false');
+  showToast(enabled ? 'เปิด M7 Auto API แล้ว — จะฝัง SDK ในเว็บที่เผยแพร่' : 'ปิด M7 Auto API แล้ว');
+}
+function buildM7ApiSdkSource(config) {
+  var cfg = JSON.stringify({
+    baseUrl: normalizeApiBase(config.baseUrl),
+    projectId: String(config.projectId || ''),
+    slug: String(config.slug || ''),
+    version: '1.0.0'
+  }).replace(/</g, '\\u003c');
+  return [
+    '(function(w){',
+    "'use strict';",
+    'var cfg=' + cfg + ';',
+    "var base=String(cfg.baseUrl||'').replace(/\\/+$/,'');",
+    "var root=base+'/m7/public/projects/'+encodeURIComponent(cfg.projectId);",
+    'function request(path, options){',
+    "options=options||{};var headers=Object.assign({'Accept':'application/json'},options.headers||{});",
+    "if(options.body!==undefined)headers['Content-Type']='application/json';",
+    "var requestOptions=Object.assign({},options,{headers:headers});return fetch(root+path,Object.assign({method:'GET',mode:'cors',credentials:'omit'},requestOptions)).then(function(r){return r.text().then(function(t){var d={};try{d=t?JSON.parse(t):{};}catch(e){d={raw:t};}if(!r.ok)throw new Error((d&&d.message)||('M7 API HTTP '+r.status));return d;});});",
+    '}',
+    'var api={version:cfg.version,projectId:cfg.projectId,slug:cfg.slug,',
+    "get:function(key){var q=key?'?key='+encodeURIComponent(key):'';return request('/data'+q);},",
+    "set:function(key,value,userSessionToken){if(!userSessionToken)return Promise.reject(new Error('ต้องใช้ User Session Token จากระบบล็อกอินของเว็บไซต์'));return request('/data',{method:'PUT',headers:{'Authorization':'Bearer '+userSessionToken},body:JSON.stringify({key:key,value:value})});},",
+    "emit:function(name,detail){return request('/events',{method:'POST',body:JSON.stringify({name:String(name||'event').slice(0,80),detail:detail||{},sentAt:new Date().toISOString()})});},",
+    "request:function(path,options){if(typeof path!=='string'||path.charAt(0)!=='/'||path.indexOf('..')!==-1) return Promise.reject(new Error('Invalid API path'));return request(path,options);},",
+    "onReady:function(callback){if(typeof callback==='function'){if(api.ready)callback(api);else document.addEventListener('m7:ready',function(){callback(api);},{once:true});}return api;}",
+    '};',
+    'api.ready=Promise.resolve(api);',
+    'w.M7=Object.assign(w.M7||{}, {api:api,projectId:cfg.projectId});',
+    "try{w.dispatchEvent(new CustomEvent('m7:ready',{detail:{api:api,projectId:cfg.projectId}}));}catch(e){}",
+    "})(window);"
+  ].join('\n');
+}
+function buildM7PublishedHtml(filesMap, apiBase, projectId, slug) {
+  var html = buildBundledHtml(filesMap);
+  if (!isM7ApiAutoEnabled() || !apiBase || !projectId) return html;
+  var sdk = '<script>\n' + buildM7ApiSdkSource({baseUrl:apiBase,projectId:projectId,slug:slug}) + '\n</' + 'script>';
+  if (/<\/body\s*>/i.test(html)) return html.replace(/<\/body\s*>/i, sdk + '</body>');
+  return html + sdk;
+}
+function buildM7ApiExample() {
+  var connector = getActiveM7Connector();
+  var base = connector ? normalizeApiBase(connector.apiUrl) : 'https://YOUR-M7-API.example/api';
+  return [
+    '// M7 Auto API SDK — SDK จะถูกฝังให้อัตโนมัติเมื่อเผยแพร่ผ่าน M7',
+    '// อ่านข้อมูลสาธารณะของโปรเจกต์',
+    "M7.api.get().then(function(result){ console.log('M7 data:', result); });",
+    "// อ่านค่าเฉพาะ key", 
+    "M7.api.get('settings').then(function(result){ console.log(result); });",
+    "// ส่ง event กลับ M7 (ควรเปิด rate limit ฝั่ง backend)",
+    "M7.api.emit('page_open',{page:location.pathname});",
+    "// เขียนข้อมูล: ต้องใช้ session token ของผู้ใช้ที่ล็อกอินแล้ว ห้ามใช้ server API key",
+    "// M7.api.set('profile',{name:'Guest'}, userSessionToken);",
+    '// API Base: ' + base
+  ].join('\n');
+}
+function showM7ApiExample() {
+  var el = document.getElementById('m7ApiExample');
+  if (!el) return;
+  el.value = buildM7ApiExample();
+  el.style.display = el.style.display === 'none' ? 'block' : 'none';
+}
+async function copyM7ApiExample() {
+  var code = buildM7ApiExample();
+  try { await navigator.clipboard.writeText(code); showToast('คัดลอกตัวอย่าง M7 API แล้ว'); }
+  catch (e) { var el=document.getElementById('m7ApiExample'); if(el){el.value=code;el.style.display='block';el.select();document.execCommand('copy');showToast('คัดลอก SDK แล้ว');} }
+}
+
 async function saveAndGeneratePublicLink(silent) {
   if (window.__m7LinkSaving) return;
   let fileStats;
@@ -2437,7 +2535,8 @@ async function saveAndGeneratePublicLink(silent) {
         },
         body: JSON.stringify({
           id: currentProjectId, slug: currentShortSlug, name: currentProjectName,
-          files: currentFiles, html: buildBundledHtml(currentFiles),
+          files: currentFiles, html: buildM7PublishedHtml(currentFiles, activeConnector.apiUrl, currentProjectId, currentShortSlug),
+          apiIntegration: { enabled: isM7ApiAutoEnabled(), sdk: 'm7-public-sdk-v1', projectId: currentProjectId, publicBaseUrl: normalizeApiBase(activeConnector.apiUrl), endpoints: { read: '/m7/public/projects/{projectId}/data', write: '/m7/public/projects/{projectId}/data', events: '/m7/public/projects/{projectId}/events' }, writeRequiresUserSession: true },
           expiryMode: expiryMode, expiresAt: expiresAt,
           ownerEmail: (getUserAccount() || {}).email || null,
           security: Object.assign({}, getM7ProjectSecurity(), {protectEditor:true, protectPublicLinks:false}),
@@ -2936,7 +3035,7 @@ function renderConnectorList() {
     root.appendChild(card);
   });
 }
-function openConnectorManager() { renderConnectorList(); openModal('connectorModal'); }
+function openConnectorManager() { renderConnectorList(); var toggle=document.getElementById('m7ApiAutoEnabled'); if(toggle) toggle.checked=isM7ApiAutoEnabled(); openModal('connectorModal'); }
 
 
 function saveShareSettings() {
