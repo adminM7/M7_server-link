@@ -298,26 +298,6 @@ body.shared-mode #pane-preview {
   background: #ffffff !important;
 }
 body.shared-mode #pane-preview .pane-header { display: none !important; }
-
-/* M7 Editor Lock: visual interaction lock for the editor shell only.
-   Public shared-mode pages intentionally bypass this layer. */
-#m7EditorLock {
-  position: fixed; inset: 0; z-index: 75; display: none;
-  align-items: center; justify-content: center; padding: 22px;
-  background: rgba(2, 6, 23, .94); backdrop-filter: blur(10px);
-  color: #f8fafc; text-align: center;
-}
-#m7EditorLock.show { display: flex; }
-#m7EditorLock .lock-card {
-  width: min(460px, 100%); padding: 26px 22px;
-  border: 1px solid #475569; border-radius: 18px;
-  background: #0d1526; box-shadow: 0 24px 70px rgba(0,0,0,.55);
-}
-#m7EditorLock .lock-icon { font-size: 42px; margin-bottom: 12px; }
-#m7EditorLock h2 { font-size: 19px; margin-bottom: 9px; }
-#m7EditorLock p { color: #cbd5e1; font-size: 13px; line-height: 1.65; margin-bottom: 16px; }
-body.shared-mode #m7EditorLock { display: none !important; }
-
 body.shared-mode iframe#previewFrame {
   position: fixed !important;
   inset: 0 !important;
@@ -764,15 +744,6 @@ body.shared-mode iframe#previewFrame {
   </div>
 </div>
 
-<div id="m7EditorLock" role="dialog" aria-modal="true" aria-labelledby="m7EditorLockTitle">
-  <div class="lock-card">
-    <div class="lock-icon">🔒</div>
-    <h2 id="m7EditorLockTitle">พื้นที่จัดการถูกจำกัดสิทธิ์</h2>
-    <p>หน้านี้เป็นเครื่องมือจัดการของเจ้าของเว็บไซต์ ผู้เข้าชมทั่วไปสามารถเปิดลิงก์ผลงานที่ได้รับได้ตามปกติ แต่ไม่ควรเข้าถึงเครื่องมือแก้ไขจากหน้าเว็บหลัก</p>
-    <p style="font-size:11px;color:#fbbf24">โหมดนี้เป็นการล็อกการใช้งานบนหน้าจอเท่านั้น การยืนยันสิทธิ์จริงต้องบังคับตรวจสอบที่ Backend ก่อนส่งหน้าแอดมินและ API</p>
-    <button class="btn-primary" onclick="openM7Security()">⚙️ ตั้งค่าระบบป้องกัน</button>
-  </div>
-</div>
 <div id="toast" class="toast"></div>
 
 <script>
@@ -794,6 +765,9 @@ let lastLiveBlobUrl = null;
 const DB_NAME = 'M7CampSandboxV14DB';
 const STORE_NAME = 'projects';
 const ACCOUNT_KEY = 'zipsandbox_user_account';
+// M7 fixed profile identity (display/profile only; not a verified Google login)
+const M7_FIXED_EMAIL = 'BuBii2076422528@gmail.com';
+const M7_FIXED_NAME = 'BuBii';
 const CUSTOM_BASE_KEY = 'zipsandbox_custom_base_url';
 const LINK_MODE_KEY = 'zipsandbox_link_engine_mode_v14';
 const CUSTOM_API_KEY = 'zipsandbox_custom_api_url';
@@ -880,7 +854,7 @@ document.getElementById('linkEngineModeSelect').addEventListener('change', funct
 
 window.addEventListener('DOMContentLoaded', async function() {
   applyGuiPrefs(loadGuiPrefs());
-  applyM7EditorLock();
+  createFixedM7Account();
   updateAccountUI();
   await refreshSavedCount();
 
@@ -2247,13 +2221,6 @@ function getM7ProjectSecurity() {
 function saveM7ProjectSecurityLocal(config) {
   safeSetItem(M7_SECURITY_PREFIX + (currentProjectId || 'default'), JSON.stringify(config));
 }
-function applyM7EditorLock() {
-  const lock = document.getElementById('m7EditorLock');
-  if (!lock) return;
-  const isPublicShare = document.body.classList.contains('shared-mode');
-  const enabled = !!getM7ProjectSecurity().private;
-  lock.classList.toggle('show', enabled && !isPublicShare);
-}
 function openM7Security() {
   const cfg = getM7ProjectSecurity();
   document.getElementById('m7PrivateEnabled').checked = !!cfg.private;
@@ -2333,7 +2300,6 @@ async function saveM7SecuritySettings() {
     return showToast('โหมดส่วนตัวต้องกำหนดอีเมลที่อนุญาตอย่างน้อย 1 อีเมล');
   }
   saveM7ProjectSecurityLocal(cfg);
-  applyM7EditorLock();
   const connector = getActiveM7Connector();
   if (connector && getConnectorToken(connector.id)) {
     try {
@@ -3019,29 +2985,48 @@ async function loadSavedIntoEditor(id) {
   try { const hashPart = p.shareUrl.includes('#') ? p.shareUrl.slice(p.shareUrl.indexOf('#')) : ''; if (hashPart && window.location.protocol.startsWith('http')) history.replaceState(null, '', hashPart); } catch (e) {}
 }
 
-function getUserAccount() { try { return JSON.parse(safeGetItem(ACCOUNT_KEY)); } catch (e) { return null; } }
-function updateAccountUI() { const acc = getUserAccount(); const btn = document.getElementById('accountBtn'); if (acc && acc.email) { btn.innerHTML = '✅ ' + escapeHtml(acc.name || acc.email.split('@')[0]); btn.style.borderColor = 'var(--success)'; } else { btn.innerHTML = '👤 สมัครอีเมล'; btn.style.borderColor = 'var(--border)'; } }
-function syncProjectToAccount() { const acc = getUserAccount(); if (!acc) return; acc.lastSync = new Date().toLocaleString('th-TH'); safeSetItem(ACCOUNT_KEY, JSON.stringify(acc)); }
+function createFixedM7Account() {
+  const now = new Date().toLocaleString('th-TH');
+  let saved = null;
+  try { saved = JSON.parse(safeGetItem(ACCOUNT_KEY) || 'null'); } catch (e) {}
+  // Always normalize the profile to the one configured M7 email; ignore imported/edited addresses.
+  const account = {
+    name: M7_FIXED_NAME,
+    email: M7_FIXED_EMAIL,
+    profileOnly: true,
+    fixedIdentity: true,
+    createdAt: saved && saved.createdAt ? saved.createdAt : now,
+    lastSync: now
+  };
+  safeSetItem(ACCOUNT_KEY, JSON.stringify(account));
+  return account;
+}
+function getUserAccount() { return createFixedM7Account(); }
+function updateAccountUI() {
+  const btn = document.getElementById('accountBtn');
+  if (!btn) return;
+  btn.innerHTML = '✅ ' + escapeHtml(M7_FIXED_EMAIL);
+  btn.style.borderColor = 'var(--success)';
+}
+function syncProjectToAccount() { const acc = createFixedM7Account(); acc.lastSync = new Date().toLocaleString('th-TH'); safeSetItem(ACCOUNT_KEY, JSON.stringify(acc)); }
 
 function renderAccountModal() {
   const body = document.getElementById('accountModalBody');
-  const acc = getUserAccount();
-  if (!acc) {
-    body.innerHTML = '<div class="info-box">สร้างโปรไฟล์ในเบราว์เซอร์เพื่อจัดกลุ่มโปรเจกต์ (ยังไม่ใช่การยืนยันอีเมลบนเซิร์ฟเวอร์)</div><div class="field-group"><label>ชื่อผู้ใช้งาน</label><input type="text" id="regName" class="input-box" placeholder="เช่น M7Admin" /></div><div class="field-group"><label>อีเมลของคุณ</label><input type="email" id="regEmail" class="input-box" placeholder="example@gmail.com" /></div><div class="info-box">โปรไฟล์นี้ใช้จัดกลุ่มข้อมูลในเบราว์เซอร์เท่านั้น ยังไม่มีระบบล็อกอินหรือยืนยันอีเมลจริง</div><button class="btn-primary" style="justify-content:center;padding:10px;font-size:13px;" onclick="registerEmailAccount()">✨ สร้างโปรไฟล์ในเครื่อง</button><div style="border-top:1px solid var(--border);padding-top:12px;margin-top:4px;text-align:center;"><button style="width:100%;justify-content:center;" onclick="triggerBackupRestore()">📥 กู้คืนบัญชีและโปรเจกต์จากไฟล์สำรอง</button></div>';
-  } else {
-    body.innerHTML = '<div style="background:rgba(16,185,129,0.12);border:1px solid rgba(16,185,129,0.35);border-radius:12px;padding:14px;"><div style="font-size:11px;color:#34d399;font-weight:700;margin-bottom:4px;">● สถานะบัญชี: บันทึกโปรไฟล์ในเบราว์เซอร์</div><div style="font-size:16px;font-weight:700;">' + escapeHtml(acc.name) + '</div><div style="font-size:13px;color:#cbd5e1;">📧 ' + escapeHtml(acc.email) + '</div><div style="font-size:11px;color:#94a3b8;margin-top:6px;">ซิงก์ข้อมูลล่าสุด: ' + escapeHtml(acc.lastSync || acc.createdAt) + '</div></div><button class="btn-primary" style="justify-content:center;padding:10px;" onclick="sendSummaryToEmail()">📨 ส่งลิงก์และโปรเจกต์ทั้งหมดเข้าอีเมลนี้</button><button class="btn-success" style="justify-content:center;padding:10px;" onclick="exportFullBackupFile()">💾 ดาวน์โหลดไฟล์สำรอง (.json)</button><button style="justify-content:center;padding:10px;" onclick="triggerBackupRestore()">📥 นำเข้าไฟล์สำรอง (.json)</button><button class="btn-danger" style="justify-content:center;margin-top:6px;" onclick="logoutEmailAccount()">ออกจากระบบบัญชีนี้</button>';
-  }
+  const acc = createFixedM7Account();
+  body.innerHTML = '<div class="success-box">● เปิดใช้งานโปรไฟล์ M7 อัตโนมัติแล้ว ไม่ต้องสมัครและไม่มีช่องให้เปลี่ยนอีเมล</div>'
+    + '<div class="saved-card"><div style="font-size:11px;color:#34d399;font-weight:700;">อีเมลที่กำหนดตายตัว</div>'
+    + '<div style="font-size:16px;font-weight:800;word-break:break-all;">📧 ' + escapeHtml(M7_FIXED_EMAIL) + '</div>'
+    + '<div style="font-size:11px;color:var(--text-muted);">ชื่อโปรไฟล์: ' + escapeHtml(M7_FIXED_NAME) + '</div>'
+    + '<div style="font-size:11px;color:var(--text-muted);">บันทึกโปรไฟล์ล่าสุด: ' + escapeHtml(acc.lastSync || acc.createdAt) + '</div></div>'
+    + '<div class="info-box">อีเมลนี้เป็นตัวตนโปรไฟล์ที่ M7 กำหนดไว้ในหน้าเว็บ ไม่ได้สร้างบัญชี Gmail หรือยืนยันว่าเป็นเจ้าของกล่องจดหมายจริง การบันทึกนี้อยู่ในเบราว์เซอร์ของอุปกรณ์นี้ หากต้องการให้ทุกเครื่องใช้ตัวตนเดียวกันอย่างปลอดภัย ต้องตั้งค่าฝั่งเซิร์ฟเวอร์ด้วย</div>'
+    + '<button class="btn-primary" style="justify-content:center;padding:10px;" onclick="sendSummaryToEmail()">📨 เปิดแอปอีเมลเพื่อส่งสรุปไปยังอีเมลที่กำหนด</button>'
+    + '<button class="btn-success" style="justify-content:center;padding:10px;" onclick="exportFullBackupFile()">💾 ดาวน์โหลดไฟล์สำรอง (.json)</button>'
+    + '<button style="justify-content:center;padding:10px;" onclick="triggerBackupRestore()">📥 นำเข้าไฟล์สำรอง (.json)</button>';
 }
 
-function registerEmailAccount() {
-  const name = document.getElementById('regName').value.trim();
-  const email = document.getElementById('regEmail').value.trim();
-  if (!email || !email.includes('@') || !email.includes('.')) return alert('กรุณากรอกรูปแบบอีเมลให้ถูกต้อง');
-  const account = { name: name || email.split('@')[0], email: email, profileOnly: true, createdAt: new Date().toLocaleString('th-TH'), lastSync: new Date().toLocaleString('th-TH') };
-  safeSetItem(ACCOUNT_KEY, JSON.stringify(account)); updateAccountUI(); renderAccountModal(); showToast('🎉 สร้างโปรไฟล์ในเบราว์เซอร์เรียบร้อย (ยังไม่ได้ยืนยันอีเมลกับเซิร์ฟเวอร์)');
-}
-
-function logoutEmailAccount() { if (!confirm('ต้องการออกจากระบบบัญชีอีเมลนี้ใช่หรือไม่?')) return; safeRemoveItem(ACCOUNT_KEY); updateAccountUI(); renderAccountModal(); }
+// Kept for compatibility with older saved pages; it cannot change the fixed M7 identity.
+function registerEmailAccount() { createFixedM7Account(); updateAccountUI(); renderAccountModal(); showToast('บัญชี M7 ถูกกำหนดอัตโนมัติแล้ว'); }
+function logoutEmailAccount() { createFixedM7Account(); updateAccountUI(); renderAccountModal(); showToast('อีเมล M7 นี้ถูกกำหนดตายตัว ไม่สามารถออกหรือเปลี่ยนได้'); }
 
 async function sendSummaryToEmail() {
   const acc = getUserAccount(); if (!acc) return;
@@ -3064,7 +3049,7 @@ document.getElementById('backupImportInput').addEventListener('change', async fu
   const file = e.target.files[0]; if (!file) return;
   try {
     const data = JSON.parse(await file.text());
-    if (data.account) { safeSetItem(ACCOUNT_KEY, JSON.stringify(data.account)); updateAccountUI(); }
+    if (data.account) { createFixedM7Account(); updateAccountUI(); }
     if (Array.isArray(data.projects)) { for (let i = 0; i < data.projects.length; i++) await saveProjectToDB(data.projects[i]); await refreshSavedCount(); }
     renderAccountModal(); showToast('✅ กู้คืนบัญชีและโปรเจกต์ทั้งหมดสำเร็จ!');
   } catch (err) { alert('ไฟล์สำรองไม่ถูกต้อง'); }
