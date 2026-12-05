@@ -928,17 +928,23 @@ function switchTab(tabName) {
   document.getElementById('pane-' + tabName).classList.add('active');
 }
 
-// Generate compact 6-char Base62 short code
+// M7 Link ID v2: cryptographically strong Base62 IDs (rejection sampling avoids modulo bias).
 function generateShortSlug() {
   const chars = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+  const limit = 256 - (256 % chars.length);
   let slug = '';
-  const arr = new Uint8Array(6);
   if (window.crypto && window.crypto.getRandomValues) {
-    window.crypto.getRandomValues(arr);
-    for (let i = 0; i < 6; i++) slug += chars[arr[i] % chars.length];
-  } else {
-    for (let i = 0; i < 6; i++) slug += chars[Math.floor(Math.random() * chars.length)];
+    while (slug.length < 9) {
+      const bytes = new Uint8Array(24);
+      window.crypto.getRandomValues(bytes);
+      for (let i = 0; i < bytes.length && slug.length < 9; i++) {
+        if (bytes[i] < limit) slug += chars[bytes[i] % chars.length];
+      }
+    }
+    return slug;
   }
+  // Compatibility fallback for older browsers; modern browsers use crypto above.
+  for (let i = 0; i < 9; i++) slug += chars[Math.floor(Math.random() * chars.length)];
   return slug;
 }
 
@@ -1220,9 +1226,34 @@ async function m7Fetch(url, options, timeoutMs) {
 
 function m7ValidatePublicUrl(value) {
   try {
-    const u = new URL(value);
-    return u.protocol === 'https:' && !!u.hostname;
+    const u = new URL(String(value || '').trim());
+    const host = (u.hostname || '').toLowerCase();
+    if (u.protocol !== 'https:' || !host || u.username || u.password) return false;
+    // A public share URL must not point back to a private/local machine.
+    if (host === 'localhost' || host.endsWith('.localhost') || host.endsWith('.local') || host === '::1') return false;
+    if (/^(10\.|127\.|192\.168\.|169\.254\.)/.test(host)) return false;
+    const private172 = host.match(/^172\.(\d+)\./);
+    if (private172 && Number(private172[1]) >= 16 && Number(private172[1]) <= 31) return false;
+    return true;
   } catch (e) { return false; }
+}
+
+function m7ValidateProjectForSharing(files) {
+  if (!files || typeof files !== 'object' || Array.isArray(files)) throw new Error('โครงสร้างไฟล์โปรเจกต์ไม่ถูกต้อง');
+  const names = Object.keys(files);
+  if (!names.length) throw new Error('โปรเจกต์ยังไม่มีไฟล์');
+  if (names.length > 500) throw new Error('โปรเจกต์มีไฟล์เกินขีดจำกัด 500 ไฟล์');
+  let total = 0;
+  for (const name of names) {
+    if (typeof name !== 'string' || !name.trim() || name.length > 240 || name.startsWith('/') || name.includes('\\') || name.split('/').some(function(part){ return part === '..'; })) {
+      throw new Error('พบชื่อไฟล์ที่ไม่ปลอดภัย: ' + String(name).slice(0, 80));
+    }
+    const value = files[name];
+    if (typeof value !== 'string') throw new Error('ข้อมูลไฟล์ไม่ถูกต้อง: ' + name);
+    total += new TextEncoder().encode(value).length;
+    if (total > 25 * 1024 * 1024) throw new Error('ขนาดโปรเจกต์เกิน 25 MB กรุณาใช้ Backend ที่รองรับไฟล์ขนาดใหญ่');
+  }
+  return { count:names.length, bytes:total };
 }
 
 // =========================================================================
@@ -2361,147 +2392,143 @@ async function saveM7SecuritySettings() {
 }
 
 async function saveAndGeneratePublicLink(silent) {
-  if (Object.keys(currentFiles).length === 0) {
-    showToast('กรุณาอัปโหลดหรือสร้างโปรเจกต์ก่อน');
-    return;
-  }
-  if (!currentProjectId) currentProjectId = 'proj-' + Date.now();
+  if (window.__m7LinkSaving) return;
+  let fileStats;
+  try { fileStats = m7ValidateProjectForSharing(currentFiles); }
+  catch (validationError) { showToast('❌ ' + validationError.message); return; }
+  if (!currentProjectId) currentProjectId = 'proj-' + (window.crypto && crypto.randomUUID ? crypto.randomUUID() : Date.now() + '-' + generateShortSlug());
   if (!currentShortSlug) currentShortSlug = generateShortSlug();
 
   const updateBtn = document.getElementById('updateLinkBtn');
   const urlInput = document.getElementById('shareUrlInput');
   const modeTag = document.getElementById('linkModeTag');
+  const previousUrl = urlInput.value;
+  const previousModeClass = modeTag.className;
+  const previousModeText = modeTag.textContent;
   const expiryMode = document.getElementById('linkExpirySelect').value || 'perm';
   const expiresAt = computeExpiryTimestamp(expiryMode);
+  window.__m7LinkSaving = true;
   updateBtn.disabled = true;
-  urlInput.value = 'กำลังบันทึกและตรวจสอบลิงก์...';
+  urlInput.value = 'กำลังบันทึก • ตรวจสอบไฟล์ • สร้างลิงก์...';
 
   const baseUrl = getEffectiveBaseUrl();
   const engineMode = safeGetItem(LINK_MODE_KEY) || 'cloud-short';
   const customApiUrl = (safeGetItem(CUSTOM_API_KEY) || '').trim();
   let shareUrl = '';
   let linkSource = '';
-
+  let nextCloudCode = null;
+  const revision = Date.now();
   const payloadObj = {
     n: currentProjectName, f: currentFiles, e: expiresAt, m: expiryMode,
-    o: getCreatorMeta().name, v: 2, updatedAt: new Date().toISOString()
+    o: getCreatorMeta().name, v: 2, updatedAt: new Date(revision).toISOString(),
+    revision: revision, fileCount: fileStats.count, totalBytes: fileStats.bytes
   };
 
   try {
-    // 1) M7-connected server is preferred: owner-controlled storage and stable URLs.
     const activeConnector = getActiveM7Connector();
-    if (activeConnector && getConnectorToken(activeConnector.id)) {
-      try {
-        const data = await callConnectorApi(activeConnector, '/m7/links', {
-          method: 'POST',
-          headers: {
-            'Authorization': 'Bearer ' + getConnectorToken(activeConnector.id),
-            'Content-Type': 'application/json', 'Accept': 'application/json'
-          },
-          body: JSON.stringify({
-            id: currentProjectId, slug: currentShortSlug, name: currentProjectName,
-            files: currentFiles, html: buildBundledHtml(currentFiles),
-            expiryMode: expiryMode, expiresAt: expiresAt,
-            ownerEmail: (getUserAccount() || {}).email || null,
-            security: Object.assign({}, getM7ProjectSecurity(), {protectEditor:true, protectPublicLinks:false}),
-            filesManifest: buildM7FileManifest(), syncMode:'auto', operation:'upsert',
-            stableUrl:true, revision:Date.now()
-          })
-        });
-        if (data && m7ValidatePublicUrl(data.url)) {
-          shareUrl = data.url; linkSource = 'M7 Server';
-          modeTag.className = 'link-mode-tag tag-cloud';
-          modeTag.textContent = '🔌 M7 Server • ' + getExpiryLabel(expiryMode);
-        } else {
-          throw new Error('M7 API ต้องส่งกลับ url แบบ HTTPS');
-        }
-      } catch (e) {
-        console.warn('[M7 connector]', e);
-        showToast('M7 Server ยังไม่พร้อม: ' + e.message);
-      }
+    const connectorToken = activeConnector && getConnectorToken(activeConnector.id);
+    // Never silently send private project data to a public paste service if the chosen M7 server fails.
+    if (activeConnector && connectorToken) {
+      const data = await callConnectorApi(activeConnector, '/m7/links', {
+        method: 'POST',
+        headers: {
+          'Authorization': 'Bearer ' + connectorToken,
+          'Content-Type': 'application/json', 'Accept': 'application/json'
+        },
+        body: JSON.stringify({
+          id: currentProjectId, slug: currentShortSlug, name: currentProjectName,
+          files: currentFiles, html: buildBundledHtml(currentFiles),
+          expiryMode: expiryMode, expiresAt: expiresAt,
+          ownerEmail: (getUserAccount() || {}).email || null,
+          security: Object.assign({}, getM7ProjectSecurity(), {protectEditor:true, protectPublicLinks:false}),
+          filesManifest: buildM7FileManifest(), syncMode:'auto', operation:'upsert',
+          stableUrl:true, revision:revision, fileCount:fileStats.count, totalBytes:fileStats.bytes
+        })
+      });
+      if (!data || !m7ValidatePublicUrl(data.url)) throw new Error('M7 API ต้องส่งกลับ url แบบ HTTPS ที่เป็น public URL');
+      shareUrl = data.url; linkSource = 'M7 Server';
+      modeTag.className = 'link-mode-tag tag-cloud';
+      modeTag.textContent = '🔌 M7 Server • ' + getExpiryLabel(expiryMode);
+    } else if (activeConnector && !connectorToken) {
+      throw new Error('เว็บไซต์ M7 ถูกเลือกใช้งาน แต่ไม่พบ API Key ในเซสชัน กรุณาเชื่อมต่อใหม่ก่อน เพื่อป้องกันการส่งข้อมูลไป Cloud สำรองโดยไม่ตั้งใจ');
     }
 
-    // 2) Optional self-hosted API (legacy endpoint).
-    if (!shareUrl && engineMode === 'self-api' && m7ValidatePublicUrl(customApiUrl)) {
-      try {
-        const res = await m7Fetch(customApiUrl, {
-          method:'POST', headers:{'Content-Type':'application/json','Accept':'application/json'},
-          body:JSON.stringify({
-            slug:currentShortSlug, id:currentProjectId, name:currentProjectName,
-            files:currentFiles, html:buildBundledHtml(currentFiles),
-            expiryMode:expiryMode, expiresAt:expiresAt, owner:getCreatorMeta()
-          })
-        }, 20000);
-        if (!res.ok) throw new Error('HTTP ' + res.status);
-        const data = await res.json();
-        if (!data || !m7ValidatePublicUrl(data.url)) throw new Error('API ไม่ได้ส่ง URL แบบ HTTPS กลับมา');
-        shareUrl = data.url; linkSource = 'Self-hosted API';
-        modeTag.className = 'link-mode-tag tag-cloud';
-        modeTag.textContent = '⚡ เว็บเซิร์ฟเวอร์ของคุณ • ' + getExpiryLabel(expiryMode);
-      } catch (e) {
-        console.warn('[M7 self API]', e);
-        showToast('API ของคุณยังไม่พร้อม: ' + e.message);
-      }
+    if (!shareUrl && engineMode === 'self-api') {
+      if (!m7ValidatePublicUrl(customApiUrl)) throw new Error('URL ของ Self-hosted API ต้องเป็น HTTPS และเป็นโดเมนสาธารณะ');
+      const res = await m7Fetch(customApiUrl, {
+        method:'POST', headers:{'Content-Type':'application/json','Accept':'application/json'},
+        body:JSON.stringify({
+          slug:currentShortSlug, id:currentProjectId, name:currentProjectName,
+          files:currentFiles, html:buildBundledHtml(currentFiles),
+          expiryMode:expiryMode, expiresAt:expiresAt, owner:getCreatorMeta(),
+          revision:revision, fileCount:fileStats.count, totalBytes:fileStats.bytes
+        })
+      }, 20000);
+      if (!res.ok) throw new Error('Self-hosted API ตอบกลับ HTTP ' + res.status);
+      const data = await res.json();
+      if (!data || !m7ValidatePublicUrl(data.url)) throw new Error('API ไม่ได้ส่ง URL แบบ HTTPS สาธารณะกลับมา');
+      shareUrl = data.url; linkSource = 'Self-hosted API';
+      modeTag.className = 'link-mode-tag tag-cloud';
+      modeTag.textContent = '⚡ เว็บเซิร์ฟเวอร์ของคุณ • ' + getExpiryLabel(expiryMode);
     }
 
-    // 3) Verified public cloud paste fallback. Treat as public data, not private storage.
     if (!shareUrl && engineMode !== 'embed-self') {
-      const cloudCode = await uploadToCrossDeviceCloud(payloadObj);
-      if (cloudCode) {
-        currentCloudCode = cloudCode;
-        shareUrl = baseUrl + '#g=' + cloudCode;
+      nextCloudCode = await uploadToCrossDeviceCloud(payloadObj);
+      if (nextCloudCode) {
+        shareUrl = baseUrl + '#g=' + nextCloudCode;
         linkSource = 'Public Cloud fallback';
         modeTag.className = 'link-mode-tag tag-cloud';
         modeTag.textContent = '☁️ Cloud สำรอง • ' + getExpiryLabel(expiryMode);
       }
     }
 
-    // 4) Portable embedded URL is only a fallback for small projects.
     if (!shareUrl) {
       const compressed = await compressCompactPayload(JSON.stringify(payloadObj));
       if (compressed.length > 14000) {
-        throw new Error('โปรเจกต์นี้ใหญ่เกินกว่าจะฝังใน URL ได้ กรุณาเชื่อม M7 API/เซิร์ฟเวอร์ของคุณก่อนสร้างลิงก์สาธารณะ');
+        throw new Error('โปรเจกต์นี้ใหญ่เกินกว่าจะฝังใน URL ได้ กรุณาเชื่อม M7 API/เซิร์ฟเวอร์เพื่อสร้างลิงก์ที่เสถียร');
       }
       shareUrl = baseUrl + '#c=' + compressed;
       linkSource = 'Embedded URL';
       modeTag.className = 'link-mode-tag tag-public';
-      modeTag.textContent = '📦 ลิงก์ฝังข้อมูล • เหมาะกับโปรเจกต์เล็ก';
+      modeTag.textContent = '📦 ลิงก์ฝังข้อมูล • โปรเจกต์ขนาดเล็ก';
     }
 
-    if (!m7ValidatePublicUrl(shareUrl.split('#')[0])) {
-      throw new Error('Base URL ต้องเป็น HTTPS และเผยแพร่บนเว็บไซต์ก่อน จึงจะเปิดข้ามเครื่องได้');
-    }
+    if (!m7ValidatePublicUrl(shareUrl.split('#')[0])) throw new Error('Base URL ต้องเป็น HTTPS และเผยแพร่บนโดเมนสาธารณะก่อน');
 
     const record = {
-      id:currentProjectId, slug:currentShortSlug, cloudCode:currentCloudCode,
+      id:currentProjectId, slug:currentShortSlug, cloudCode:nextCloudCode,
       name:currentProjectName, files:currentFiles, shareUrl:shareUrl,
       expiryMode:expiryMode, expiresAt:expiresAt, security:getM7ProjectSecurity(),
-      linkSource:linkSource, updatedAt:new Date().toISOString()
+      linkSource:linkSource, revision:revision, fileCount:fileStats.count,
+      totalBytes:fileStats.bytes, updatedAt:new Date().toISOString()
     };
     await saveProjectToDB(record);
+    currentCloudCode = nextCloudCode;
     syncProjectToAccount(record);
     await refreshSavedCount();
     urlInput.value = shareUrl;
 
     try {
       const hashPart = shareUrl.includes('#') ? shareUrl.slice(shareUrl.indexOf('#')) : '';
-      if (hashPart && window.location.protocol.startsWith('http')) {
-        history.replaceState(null, '', hashPart);
-      }
+      if (hashPart && window.location.protocol.startsWith('http')) history.replaceState(null, '', hashPart);
     } catch (e) {}
     if (!silent) {
       const note = linkSource === 'Public Cloud fallback'
-        ? ' (Cloud สำรอง: ข้อมูลถูกเก็บกับผู้ให้บริการภายนอก ไม่ใช่พื้นที่ส่วนตัว)'
+        ? ' • Cloud สาธารณะ: อย่าใส่ข้อมูลลับ'
         : linkSource === 'Embedded URL'
-          ? ' (ลิงก์ยาวและเหมาะกับโปรเจกต์ขนาดเล็ก)'
-          : '';
-      showToast('✅ บันทึกลิงก์สำเร็จ • ' + linkSource + note);
+          ? ' • ลิงก์ฝังข้อมูล เหมาะกับโปรเจกต์เล็ก'
+          : ' • ' + fileStats.count + ' ไฟล์ / ' + (fileStats.bytes / 1024).toFixed(1) + ' KB';
+      showToast('✅ อัปเดตลิงก์สำเร็จ • ' + linkSource + note);
     }
   } catch (e) {
     console.error('[M7 link engine]', e);
-    urlInput.value = '';
-    showToast('❌ สร้างลิงก์ไม่สำเร็จ: ' + (e && e.message ? e.message : 'เกิดข้อผิดพลาด'));
+    // Keep the last known-good share URL visible; a failed update must not erase it.
+    urlInput.value = previousUrl;
+    modeTag.className = previousModeClass;
+    modeTag.textContent = previousModeText;
+    showToast('❌ อัปเดตไม่สำเร็จ • ลิงก์เดิมยังคงอยู่: ' + (e && e.message ? e.message : 'เกิดข้อผิดพลาด'));
   } finally {
+    window.__m7LinkSaving = false;
     updateBtn.disabled = false;
   }
 }
