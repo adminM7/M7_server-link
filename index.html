@@ -298,6 +298,26 @@ body.shared-mode #pane-preview {
   background: #ffffff !important;
 }
 body.shared-mode #pane-preview .pane-header { display: none !important; }
+
+/* M7 Editor Lock: visual interaction lock for the editor shell only.
+   Public shared-mode pages intentionally bypass this layer. */
+#m7EditorLock {
+  position: fixed; inset: 0; z-index: 75; display: none;
+  align-items: center; justify-content: center; padding: 22px;
+  background: rgba(2, 6, 23, .94); backdrop-filter: blur(10px);
+  color: #f8fafc; text-align: center;
+}
+#m7EditorLock.show { display: flex; }
+#m7EditorLock .lock-card {
+  width: min(460px, 100%); padding: 26px 22px;
+  border: 1px solid #475569; border-radius: 18px;
+  background: #0d1526; box-shadow: 0 24px 70px rgba(0,0,0,.55);
+}
+#m7EditorLock .lock-icon { font-size: 42px; margin-bottom: 12px; }
+#m7EditorLock h2 { font-size: 19px; margin-bottom: 9px; }
+#m7EditorLock p { color: #cbd5e1; font-size: 13px; line-height: 1.65; margin-bottom: 16px; }
+body.shared-mode #m7EditorLock { display: none !important; }
+
 body.shared-mode iframe#previewFrame {
   position: fixed !important;
   inset: 0 !important;
@@ -356,7 +376,6 @@ body.shared-mode iframe#previewFrame {
   <div class="top-actions">
     <button onclick="openModal('guiModal')">🎨 ตกแต่ง GUI</button>
     <button onclick="openModal('savedModal')">📂 ที่บันทึก (<span id="savedCount">0</span>)</button>
-    <button class="btn-info" onclick="openModal('m7RuntimeModal')">⚙️ M7 Server &amp; ZIP Engine</button>
     <button onclick="openModal('connectorModal')">🔌 เว็บไซต์เชื่อมต่อ</button>
     <button onclick="openModal('accountModal')" id="accountBtn">👤 สมัครอีเมล</button>
     <button class="btn-primary" onclick="triggerFilePick()">+ อัปโหลด ZIP/HTML</button>
@@ -380,10 +399,8 @@ body.shared-mode iframe#previewFrame {
   <button id="copyBtn" class="btn-primary" onclick="copyShareUrl()">📋 คัดลอกลิงก์</button>
   <button id="nativeShareBtn" class="btn-info" onclick="shareViaSystem()">📤 แชร์ลิงก์</button>
   <button id="updateLinkBtn" class="btn-success" onclick="saveAndGeneratePublicLink()">💾 บันทึก & อัปเดตลิงก์</button>
-  <button id="independentLinkBtn" class="btn-info" onclick="createIndependentLink()">🔗 ② สร้างลิงก์แยกอิสระ</button>
   <button class="btn-warning" onclick="openM7Security()">🛡️ ป้องกันการมองเห็น</button>
   <button class="btn-info" onclick="openM7Vault()">🔐 File Vault</button>
-  <button class="btn-info" onclick="openModal('m7RuntimeModal')">🖥️ เช็คเซิร์ฟเวอร์ &amp; ZIP</button>
   <button onclick="openModal('shareOptionsModal')">⚙️ ระบบลิงก์</button>
 </div>
 
@@ -398,7 +415,7 @@ body.shared-mode iframe#previewFrame {
     <div class="drop-card">
       <div style="font-size: 44px;">🚀</div>
       <h2>M7 ค่าย — ระบบลิงก์สั้นเปิดข้ามเครื่องได้ทันที</h2>
-      <p>อัปโหลด ZIP หรือ HTML แล้วเลือกสร้างลิงก์ได้ 2 แบบ: ① ลิงก์ Cloud แบบเดิม หรือ ② ลิงก์แยกอิสระที่ฝังข้อมูลโปรเจกต์ไว้ใน URL โดยไม่ต้องสร้างไฟล์เพิ่ม</p>
+      <p>อัปโหลดไฟล์ ZIP หรือ HTML แล้วระบบจะสร้างลิงก์สั้นบนคลาวด์อัตโนมัติ (เปิดได้ทุกมือถือ ทุกเครื่อง) พร้อมตั้งเวลาหมดอายุ 1 วัน / 1 ปี / ถาวร</p>
       <div style="display:flex; gap:8px; justify-content:center; flex-wrap:wrap;">
         <button class="btn-primary" style="padding:11px 18px; font-size:14px;" onclick="triggerFilePick()">📁 เลือกไฟล์ ZIP / HTML</button>
         <button style="padding:11px 16px; font-size:14px;" onclick="createStarterProject()">✨ สร้างโปรเจกต์ตัวอย่าง</button>
@@ -455,76 +472,6 @@ body.shared-mode iframe#previewFrame {
       <iframe id="previewFrame" sandbox="allow-scripts allow-forms allow-modals allow-popups allow-same-origin allow-downloads"></iframe>
     </div>
   </section>
-</div>
-
-<!-- M7 Full-Stack Server & ZIP Runtime Studio Modal -->
-<div id="m7RuntimeModal" class="modal-backdrop">
-  <div class="modal" style="max-width:620px;">
-    <div class="modal-head">
-      <span>⚙️ M7 Full-Stack Server &amp; ZIP Runtime Engine (100% Connected)</span>
-      <button onclick="closeModal('m7RuntimeModal')">✕</button>
-    </div>
-    <div class="modal-body">
-      <div class="success-box">
-        <b>🚀 ระบบรัน ZIP เต็มระบบ &amp; เชื่อมต่อเซิร์ฟเวอร์ผ่านลิงก์เว็บ M7:</b><br>
-        • แตกไฟล์ ZIP ครบทุกโฟลเดอร์, รูปภาพ, ฟอนต์, JSON, <code>.env</code> และสคริปต์ฝั่ง Server<br>
-        • ฝัง <b>M7 Runtime Bridge</b> อัตโนมัติ แปลงคำขอ <code>fetch()</code> / <code>localhost</code> / API / WebSocket ให้วิ่งเชื่อมเข้าสู่เซิร์ฟเวอร์หลักและลิงก์เว็บ M7 ทันทีทั้งตอนพรีวิวและตอนเปิดผ่านลิงก์แชร์
-      </div>
-
-      <div id="m7RuntimeSummaryBox" class="info-box">กำลังวิเคราะห์โครงสร้างไฟล์ในโปรเจกต์...</div>
-
-      <div class="field-group">
-        <label>🌐 URL เว็บหลัก M7 ของคุณ (M7 Origin URL)</label>
-        <input id="rtM7Origin" type="url" class="input-box" placeholder="เช่น https://m7camp.com/ หรือเว้นว่างเพื่อใช้ URL ปัจจุบัน" />
-      </div>
-
-      <div class="field-group">
-        <label>🖥️ Server / API Endpoint ปลายทาง (สำหรับคำขอ /api/* และ localhost)</label>
-        <input id="rtBackendUrl" type="url" class="input-box" placeholder="เช่น https://api.m7camp.com หรือ https://your-server.com/api" />
-      </div>
-
-      <div class="field-group">
-        <label>🔑 Server API Key / Bearer Token (แนบอัตโนมัติทุก Request)</label>
-        <input id="rtApiKey" type="password" class="input-box" autocomplete="off" placeholder="ใส่ API Key หรือ Token ของเซิร์ฟเวอร์ (ถ้ามี)" />
-      </div>
-
-      <div class="field-group">
-        <label>⚡ WebSocket Server URL (สำหรับระบบเรียลไทม์ / แชท / เกม)</label>
-        <input id="rtWsUrl" type="text" class="input-box" placeholder="เช่น wss://ws.m7camp.com" />
-      </div>
-
-      <div class="field-group">
-        <label>🧩 ตัวแปรระบบ .env / Config JSON (ส่งเข้า window.process.env และ M7_CONFIG)</label>
-        <textarea id="rtEnvJson" class="input-box" rows="4" style="font-family:monospace;font-size:12px;" placeholder='{"API_URL":"https://api.m7camp.com","APP_MODE":"production"}'></textarea>
-      </div>
-
-      <div style="display:flex;flex-direction:column;gap:8px;background:var(--bg-dark);padding:10px 12px;border-radius:10px;border:1px solid var(--border);">
-        <label style="display:flex;align-items:center;gap:8px;font-size:12px;cursor:pointer;">
-          <input id="rtAutoBridge" type="checkbox" checked style="width:16px;height:16px;" />
-          ฝัง M7 Runtime Bridge ลงในหน้าเว็บและลิงก์แชร์อัตโนมัติ (100% Full-Stack)
-        </label>
-        <label style="display:flex;align-items:center;gap:8px;font-size:12px;cursor:pointer;">
-          <input id="rtProxyFetch" type="checkbox" checked style="width:16px;height:16px;" />
-          แปลงลิงก์ <code>localhost</code> และเส้นทาง <code>/api/*</code> ให้วิ่งเข้าเซิร์ฟเวอร์ M7 อัตโนมัติ
-        </label>
-        <label style="display:flex;align-items:center;gap:8px;font-size:12px;cursor:pointer;">
-          <input id="rtEmulateRoutes" type="checkbox" checked style="width:16px;height:16px;" />
-          เปิดใช้ M7 Virtual Server Fallback เมื่อเซิร์ฟเวอร์ภายนอกออฟไลน์
-        </label>
-      </div>
-
-      <div id="m7RuntimePingResult" class="info-box">กด "ทดสอบการเชื่อมต่อเซิร์ฟเวอร์ M7" เพื่อตรวจสอบสถานะ</div>
-
-      <div style="display:flex;gap:8px;flex-wrap:wrap;">
-        <button class="btn-info" style="flex:1;justify-content:center;" onclick="testM7RuntimeServer()">📡 ทดสอบการเชื่อมต่อเซิร์ฟเวอร์ M7</button>
-        <button class="btn-warning" style="justify-content:center;" onclick="inspectM7VirtualDB()">🗄️ ดูฐานข้อมูล Virtual DB</button>
-        <button class="btn-danger" style="justify-content:center;" onclick="clearM7VirtualDB()">🗑️ ล้าง Virtual DB</button>
-      </div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap;">
-        <button class="btn-success" style="flex:1;justify-content:center;" onclick="saveAndApplyM7Runtime()">💾 บันทึก &amp; รันเต็มระบบ + อัปเดตลิงก์ M7</button>
-      </div>
-    </div>
-  </div>
 </div>
 
 <!-- GUI Customizer Modal -->
@@ -817,6 +764,15 @@ body.shared-mode iframe#previewFrame {
   </div>
 </div>
 
+<div id="m7EditorLock" role="dialog" aria-modal="true" aria-labelledby="m7EditorLockTitle">
+  <div class="lock-card">
+    <div class="lock-icon">🔒</div>
+    <h2 id="m7EditorLockTitle">พื้นที่จัดการถูกจำกัดสิทธิ์</h2>
+    <p>หน้านี้เป็นเครื่องมือจัดการของเจ้าของเว็บไซต์ ผู้เข้าชมทั่วไปสามารถเปิดลิงก์ผลงานที่ได้รับได้ตามปกติ แต่ไม่ควรเข้าถึงเครื่องมือแก้ไขจากหน้าเว็บหลัก</p>
+    <p style="font-size:11px;color:#fbbf24">โหมดนี้เป็นการล็อกการใช้งานบนหน้าจอเท่านั้น การยืนยันสิทธิ์จริงต้องบังคับตรวจสอบที่ Backend ก่อนส่งหน้าแอดมินและ API</p>
+    <button class="btn-primary" onclick="openM7Security()">⚙️ ตั้งค่าระบบป้องกัน</button>
+  </div>
+</div>
 <div id="toast" class="toast"></div>
 
 <script>
@@ -924,6 +880,7 @@ document.getElementById('linkEngineModeSelect').addEventListener('change', funct
 
 window.addEventListener('DOMContentLoaded', async function() {
   applyGuiPrefs(loadGuiPrefs());
+  applyM7EditorLock();
   updateAccountUI();
   await refreshSavedCount();
 
@@ -939,9 +896,7 @@ window.addEventListener('DOMContentLoaded', async function() {
 
   const rawHash = window.location.hash || '';
   const cleanHash = rawHash.split('&')[0].split('?')[0];
-  if (cleanHash.startsWith('#i=')) {
-    await loadFromIndependentHash(cleanHash.slice(3));
-  } else if (cleanHash.startsWith('#g=')) {
+  if (cleanHash.startsWith('#g=')) {
     await loadFromCloudShortCode(cleanHash.slice(3));
   } else if (cleanHash.startsWith('#s=')) {
     await loadFromShortSlug(cleanHash.slice(3));
@@ -992,117 +947,7 @@ function openModal(id) {
   if (id === 'accountModal') renderAccountModal();
   if (id === 'guiModal') applyGuiPrefs(loadGuiPrefs());
   if (id === 'connectorModal') renderConnectorList();
-  if (id === 'm7RuntimeModal') populateM7RuntimeModal();
   document.getElementById(id).classList.add('open');
-}
-
-function populateM7RuntimeModal() {
-  const cfg = getM7RuntimeConfig();
-  const manifest = analyzeProjectRuntimeManifest(currentFiles, false);
-  document.getElementById('rtM7Origin').value = cfg.m7Origin || getEffectiveBaseUrl();
-  document.getElementById('rtBackendUrl').value = cfg.backendUrl || manifest.detectedBackendUrl || '';
-  document.getElementById('rtApiKey').value = cfg.apiKey || '';
-  document.getElementById('rtWsUrl').value = cfg.wsUrl || manifest.detectedWsUrl || '';
-  document.getElementById('rtEnvJson').value = cfg.customEnvJson || '{}';
-  document.getElementById('rtAutoBridge').checked = cfg.autoInjectBridge !== false;
-  document.getElementById('rtProxyFetch').checked = cfg.proxyFetchToM7 !== false;
-  document.getElementById('rtEmulateRoutes').checked = cfg.emulateServerRoutes !== false;
-
-  const summary = document.getElementById('m7RuntimeSummaryBox');
-  summary.innerHTML =
-    '<b>📊 ผลการสแกนแพ็กเกจ ZIP / โปรเจกต์:</b><br>' +
-    '• ไฟล์ทั้งหมด: <b>' + manifest.totalFiles + '</b> ไฟล์ | หน้าหลัก: <b>' + escapeHtml(manifest.entryHtml || 'อัตโนมัติ') + '</b><br>' +
-    '• ไฟล์ฝั่ง Server ที่ตรวจพบ: <b>' + (manifest.serverFiles.length ? escapeHtml(manifest.serverFiles.join(', ')) : 'ไม่มี (โหมด Frontend + Virtual Server)') + '</b><br>' +
-    '• ไฟล์ตั้งค่า (.env / JSON): <b>' + (manifest.configFiles.length ? escapeHtml(manifest.configFiles.join(', ')) : 'ไม่มี') + '</b><br>' +
-    '• เส้นทาง API ที่ตรวจพบ: <b>' + (manifest.apiEndpoints.length ? escapeHtml(manifest.apiEndpoints.slice(0, 6).join(', ')) : '/api/* (พร้อมเชื่อมต่ออัตโนมัติ)') + '</b>';
-}
-
-async function testM7RuntimeServer() {
-  const resBox = document.getElementById('m7RuntimePingResult');
-  const target = (document.getElementById('rtBackendUrl').value || document.getElementById('rtM7Origin').value || getEffectiveBaseUrl()).trim().replace(/\/+$/, '');
-  const key = document.getElementById('rtApiKey').value.trim();
-  if (!target || !/^https?:\/\//i.test(target)) {
-    resBox.className = 'info-box';
-    resBox.textContent = '⚠️ กรุณาระบุ URL เซิร์ฟเวอร์ที่เป็น http:// หรือ https://';
-    return;
-  }
-  resBox.className = 'info-box';
-  resBox.textContent = '⏳ กำลังทดสอบเชื่อมต่อไปยัง ' + target + ' ...';
-  const headers = { 'Accept': 'application/json' };
-  if (key) headers['Authorization'] = 'Bearer ' + key;
-  const probes = [target + '/m7/health', target + '/api/health', target];
-  for (let i = 0; i < probes.length; i++) {
-    try {
-      const r = await fetch(probes[i], { method: 'GET', headers: headers });
-      resBox.className = 'success-box';
-      resBox.textContent = '✅ เชื่อมต่อเซิร์ฟเวอร์สำเร็จ! (' + probes[i] + ' • HTTP ' + r.status + ')';
-      return;
-    } catch (e) {}
-  }
-  resBox.className = 'info-box';
-  resBox.textContent = '⚠️ ไม่สามารถ ping ปลายทางโดยตรง (อาจติด CORS หรือเซิร์ฟเวอร์ปิดอยู่) — ระบบ M7 Virtual Server Fallback จะทำงานรองรับให้อัตโนมัติ';
-}
-
-async function saveAndApplyM7Runtime() {
-  const envRaw = document.getElementById('rtEnvJson').value.trim() || '{}';
-  try {
-    JSON.parse(envRaw);
-  } catch (e) {
-    return showToast('❌ รูปแบบ JSON ในช่อง .env / Config ไม่ถูกต้อง');
-  }
-  const cfg = {
-    m7Origin: document.getElementById('rtM7Origin').value.trim(),
-    backendUrl: document.getElementById('rtBackendUrl').value.trim(),
-    apiKey: document.getElementById('rtApiKey').value.trim(),
-    wsUrl: document.getElementById('rtWsUrl').value.trim(),
-    customEnvJson: envRaw,
-    autoInjectBridge: document.getElementById('rtAutoBridge').checked,
-    proxyFetchToM7: document.getElementById('rtProxyFetch').checked,
-    emulateServerRoutes: document.getElementById('rtEmulateRoutes').checked
-  };
-  saveM7RuntimeConfigObj(cfg);
-  closeModal('m7RuntimeModal');
-  if (Object.keys(currentFiles).length > 0) {
-    runActiveFileNow();
-    await saveAndGeneratePublicLink(false);
-  }
-  showToast('🚀 อัปเดตระบบรัน ZIP & เชื่อมต่อเซิร์ฟเวอร์ M7 เต็มระบบ 100% แล้ว!');
-}
-
-function inspectM7VirtualDB() {
-  const resBox = document.getElementById('m7RuntimePingResult');
-  const key = 'M7_SERVER_DB_' + (currentProjectId || 'default');
-  const raw = safeGetItem(key) || safeGetItem('M7_SERVER_DB') || '{}';
-  let parsed = {};
-  try { parsed = JSON.parse(raw); } catch (e) {}
-  const routes = Object.keys(parsed);
-  if (!routes.length) {
-    resBox.className = 'info-box';
-    resBox.textContent = '🗄️ M7 Virtual Server DB ยังว่างอยู่ (พร้อมรับคำขอ POST / PUT / GET / DELETE และซิงก์ข้ามแท็บผ่าน BroadcastChannel)';
-    return;
-  }
-  const summary = routes.map(function(r) {
-    const cnt = Array.isArray(parsed[r]) ? parsed[r].length : 1;
-    return r + ' (' + cnt + ' รายการ)';
-  }).join(', ');
-  resBox.className = 'success-box';
-  resBox.innerHTML = '<b>🗄️ ข้อมูลใน M7 Virtual Server DB (ซิงก์ข้ามแท็บอัตโนมัติ):</b><br>' + escapeHtml(summary);
-}
-
-function clearM7VirtualDB() {
-  if (!confirm('ต้องการล้างข้อมูลจำลองทั้งหมดใน M7 Virtual Server DB หรือไม่?')) return;
-  const key = 'M7_SERVER_DB_' + (currentProjectId || 'default');
-  safeRemoveItem(key);
-  safeRemoveItem('M7_SERVER_DB');
-  try {
-    const ch = new BroadcastChannel('m7_server_sync_' + (currentProjectId || 'default'));
-    ch.postMessage({ type: 'SYNC_DB', payload: {} });
-    ch.close();
-  } catch (e) {}
-  const resBox = document.getElementById('m7RuntimePingResult');
-  resBox.className = 'info-box';
-  resBox.textContent = '🗑️ ล้างข้อมูล M7 Virtual Server DB เรียบร้อยแล้ว';
-  showToast('🗑️ ล้าง M7 Virtual Server DB แล้ว');
 }
 function closeModal(id) { document.getElementById(id).classList.remove('open'); }
 
@@ -1759,64 +1604,6 @@ async function processUploadedFile(file) {
   }
 }
 
-// =========================================================================
-// M7 FULL-STACK ZIP & SERVER RUNTIME ENGINE (100% ZIP + M7 Link Bridge)
-// =========================================================================
-const M7_RUNTIME_CFG_KEY = 'm7_runtime_server_cfg_v2';
-let currentRuntimeManifest = {
-  entryHtml: null,
-  serverFiles: [],
-  configFiles: [],
-  apiEndpoints: [],
-  detectedBackendUrl: '',
-  detectedApiKey: '',
-  totalFiles: 0,
-  zipMode: 'standard'
-};
-
-function getM7RuntimeConfig() {
-  try {
-    return Object.assign({
-      m7Origin: '',
-      backendUrl: '',
-      apiKey: '',
-      wsUrl: '',
-      customEnvJson: '{}',
-      proxyFetchToM7: true,
-      autoInjectBridge: true,
-      emulateServerRoutes: true
-    }, JSON.parse(safeGetItem(M7_RUNTIME_CFG_KEY) || '{}'));
-  } catch (e) {
-    return {
-      m7Origin: '',
-      backendUrl: '',
-      apiKey: '',
-      wsUrl: '',
-      customEnvJson: '{}',
-      proxyFetchToM7: true,
-      autoInjectBridge: true,
-      emulateServerRoutes: true
-    };
-  }
-}
-
-function saveM7RuntimeConfigObj(cfg) {
-  safeSetItem(M7_RUNTIME_CFG_KEY, JSON.stringify(cfg));
-}
-
-function decodeZipEntryName(nameBytes, gpFlag) {
-  // Bit 11 (0x0800) indicates UTF-8 filename encoding
-  if (gpFlag & 0x0800) {
-    return new TextDecoder('utf-8', { fatal: false }).decode(nameBytes);
-  }
-  try {
-    return new TextDecoder('utf-8', { fatal: true }).decode(nameBytes);
-  } catch (e) {
-    try { return new TextDecoder('windows-874').decode(nameBytes); }
-    catch (e2) { return new TextDecoder('latin1').decode(nameBytes); }
-  }
-}
-
 async function extractZipBuffer(arrayBuffer) {
   const view = new DataView(arrayBuffer);
   const bytes = new Uint8Array(arrayBuffer);
@@ -1824,34 +1611,28 @@ async function extractZipBuffer(arrayBuffer) {
   for (let i = bytes.length - 22; i >= Math.max(0, bytes.length - 65557); i--) {
     if (view.getUint32(i, true) === 0x06054b50) { eocdOffset = i; break; }
   }
-  if (eocdOffset === -1) throw new Error('ไฟล์ ZIP ไม่สมบูรณ์ (ไม่พบ End of Central Directory)');
+  if (eocdOffset === -1) throw new Error('ไฟล์ ZIP ไม่สมบูรณ์');
   const totalEntries = view.getUint16(eocdOffset + 10, true);
   let cdOffset = view.getUint32(eocdOffset + 16, true);
   const rawEntries = [];
   for (let i = 0; i < totalEntries; i++) {
-    if (cdOffset + 46 > bytes.length || view.getUint32(cdOffset, true) !== 0x02014b50) break;
-    const gpFlag = view.getUint16(cdOffset + 8, true);
+    if (view.getUint32(cdOffset, true) !== 0x02014b50) break;
     const method = view.getUint16(cdOffset + 10, true);
     const compSize = view.getUint32(cdOffset + 20, true);
-    const uncompSize = view.getUint32(cdOffset + 24, true);
     const nameLen = view.getUint16(cdOffset + 28, true);
     const extraLen = view.getUint16(cdOffset + 30, true);
     const commentLen = view.getUint16(cdOffset + 32, true);
     const localHeaderOffset = view.getUint32(cdOffset + 42, true);
-    const nameBytes = bytes.slice(cdOffset + 46, cdOffset + 46 + nameLen);
-    const fileName = decodeZipEntryName(nameBytes, gpFlag).replace(/\\/g, '/');
+    const fileName = new TextDecoder().decode(bytes.slice(cdOffset + 46, cdOffset + 46 + nameLen));
     cdOffset += 46 + nameLen + extraLen + commentLen;
-    if (fileName.endsWith('/') || fileName.startsWith('__MACOSX') || fileName.includes('/.DS_Store')) continue;
-    if (localHeaderOffset + 30 > bytes.length) continue;
+    if (fileName.endsWith('/') || fileName.startsWith('__MACOSX') || fileName.includes('/.')) continue;
     const lNameLen = view.getUint16(localHeaderOffset + 26, true);
     const lExtraLen = view.getUint16(localHeaderOffset + 28, true);
     const dataStart = localHeaderOffset + 30 + lNameLen + lExtraLen;
-    const actualCompSize = compSize > 0 ? compSize : uncompSize;
-    const compData = bytes.slice(dataStart, dataStart + actualCompSize);
+    const compData = bytes.slice(dataStart, dataStart + compSize);
     let fileBytes;
-    if (method === 0) {
-      fileBytes = compData;
-    } else if (method === 8) {
+    if (method === 0) { fileBytes = compData; }
+    else if (method === 8) {
       if ('DecompressionStream' in window) {
         try {
           const ds = new DecompressionStream('deflate-raw');
@@ -1865,203 +1646,28 @@ async function extractZipBuffer(arrayBuffer) {
       } else {
         fileBytes = pureJsInflateRawBytes(compData);
       }
-    } else {
-      continue;
-    }
+    } else { continue; }
     rawEntries.push({ fileName: fileName, fileBytes: fileBytes });
   }
-  if (!rawEntries.length) return {};
-  const firstSlash = rawEntries[0].fileName.indexOf('/');
-  const commonPrefix = (firstSlash > 0 && rawEntries.every(function(e) {
-    return e.fileName.startsWith(rawEntries[0].fileName.slice(0, firstSlash + 1));
-  })) ? rawEntries[0].fileName.slice(0, firstSlash + 1) : '';
-
+  const firstSlash = rawEntries[0] && rawEntries[0].fileName.indexOf('/');
+  const prefix = (firstSlash > 0 && rawEntries.every(function(e) { return e.fileName.startsWith(rawEntries[0].fileName.slice(0, firstSlash + 1)); })) ? rawEntries[0].fileName.slice(0, firstSlash + 1) : '';
   const result = {};
   for (let i = 0; i < rawEntries.length; i++) {
-    const cleanName = rawEntries[i].fileName.slice(commonPrefix.length);
+    const cleanName = rawEntries[i].fileName.slice(prefix.length);
     if (!cleanName) continue;
     const mime = getMimeType(cleanName);
-    const isBinary = isBinaryMimeType(mime, cleanName);
-    if (isBinary) {
-      result[cleanName] = {
-        dataUrl: 'data:' + mime + ';base64,' + uint8ToBase64(rawEntries[i].fileBytes),
-        mime: mime,
-        isBinary: true
-      };
-    } else {
-      result[cleanName] = {
-        text: new TextDecoder('utf-8', { fatal: false }).decode(rawEntries[i].fileBytes),
-        mime: mime,
-        isBinary: false
-      };
-    }
+    const isBinary = !mime.startsWith('text/') && mime !== 'application/javascript' && mime !== 'application/json' && mime !== 'image/svg+xml';
+    if (isBinary) { result[cleanName] = { dataUrl: 'data:' + mime + ';base64,' + uint8ToBase64(rawEntries[i].fileBytes), mime: mime, isBinary: true }; }
+    else { result[cleanName] = { text: new TextDecoder().decode(rawEntries[i].fileBytes), mime: mime, isBinary: false }; }
   }
-  analyzeProjectRuntimeManifest(result, true);
   return result;
 }
 
-function isBinaryMimeType(mime, fileName) {
-  const lower = (fileName || '').toLowerCase();
-  if (/(\.env|\.php|\.py|\.ts|\.tsx|\.jsx|\.vue|\.svelte|\.sql|\.yaml|\.yml|\.toml|\.ini|\.conf|\.config|\.xml|\.csv|\.md|\.sh|\.bat)$/i.test(lower)) {
-    return false;
-  }
-  return !mime.startsWith('text/') &&
-         mime !== 'application/javascript' &&
-         mime !== 'application/json' &&
-         mime !== 'application/xml' &&
-         mime !== 'image/svg+xml';
-}
-
-function uint8ToBase64(u8) {
-  let bin = '';
-  const chunk = 0x8000;
-  for (let i = 0; i < u8.length; i += chunk) {
-    bin += String.fromCharCode.apply(null, u8.subarray(i, i + chunk));
-  }
-  return btoa(bin);
-}
-
+function uint8ToBase64(u8) { let bin = ''; for (let i = 0; i < u8.length; i++) bin += String.fromCharCode(u8[i]); return btoa(bin); }
 function getMimeType(name) {
-  const base = name.split('/').pop().toLowerCase();
-  if (base === '.env' || base.startsWith('.env.')) return 'text/plain';
-  const ext = base.includes('.') ? base.split('.').pop() : '';
-  const map = {
-    html: 'text/html', htm: 'text/html',
-    css: 'text/css', scss: 'text/css',
-    js: 'application/javascript', mjs: 'application/javascript', cjs: 'application/javascript',
-    ts: 'text/plain', tsx: 'text/plain', jsx: 'text/plain',
-    json: 'application/json', map: 'application/json',
-    svg: 'image/svg+xml',
-    png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp', ico: 'image/x-icon', avif: 'image/avif',
-    woff: 'font/woff', woff2: 'font/woff2', ttf: 'font/ttf', otf: 'font/otf', eot: 'application/vnd.ms-fontobject',
-    mp3: 'audio/mpeg', wav: 'audio/wav', ogg: 'audio/ogg',
-    mp4: 'video/mp4', webm: 'video/webm',
-    wasm: 'application/wasm',
-    php: 'text/plain', py: 'text/plain', sql: 'text/plain', yaml: 'text/plain', yml: 'text/plain', env: 'text/plain', txt: 'text/plain', md: 'text/markdown'
-  };
+  const ext = name.split('.').pop().toLowerCase();
+  const map = { html: 'text/html', htm: 'text/html', css: 'text/css', js: 'application/javascript', json: 'application/json', svg: 'image/svg+xml', png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp', ico: 'image/x-icon', txt: 'text/plain' };
   return map[ext] || 'text/plain';
-}
-
-function analyzeProjectRuntimeManifest(filesMap, autoApplyDetected) {
-  const keys = Object.keys(filesMap || {});
-  const manifest = {
-    entryHtml: null,
-    serverFiles: [],
-    configFiles: [],
-    apiEndpoints: [],
-    detectedBackendUrl: '',
-    detectedApiKey: '',
-    detectedWsUrl: '',
-    parsedEnv: {},
-    totalFiles: keys.length
-  };
-
-  // Find best entry HTML (root index.html > public/index.html > dist/index.html > any .html)
-  const htmlCandidates = keys.filter(function(k) { return /\.html?$/i.test(k); });
-  htmlCandidates.sort(function(a, b) {
-    const score = function(p) {
-      const l = p.toLowerCase();
-      if (l === 'index.html') return 0;
-      if (l === 'public/index.html' || l === 'dist/index.html' || l === 'build/index.html' || l === 'web/index.html') return 1;
-      if (l.endsWith('/index.html')) return 2;
-      return 10 + p.split('/').length;
-    };
-    return score(a) - score(b);
-  });
-  manifest.entryHtml = htmlCandidates[0] || null;
-
-  keys.forEach(function(k) {
-    const lower = k.toLowerCase();
-    const f = filesMap[k];
-    if (/(\/|^)(server|backend|api|app|index|main)\.(js|ts|py|php)$/i.test(lower) || lower.includes('/api/') || lower.startsWith('api/') || lower.startsWith('server/')) {
-      manifest.serverFiles.push(k);
-    }
-    if (/(\.env|config\.json|settings\.json|m7\.json|server\.json|package\.json|manifest\.json|config\.js)$/i.test(lower)) {
-      manifest.configFiles.push(k);
-    }
-    if (!f || f.isBinary || !f.text) return;
-    const txt = f.text;
-
-    // Parse .env key=values
-    if (lower.endsWith('.env') || lower.includes('.env.')) {
-      txt.split(/\r?\n/).forEach(function(line) {
-        const m = line.match(/^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.+?)\s*$/);
-        if (m) {
-          const val = m[2].replace(/^["']|["']$/g, '');
-          manifest.parsedEnv[m[1]] = val;
-          if (/URL|HOST|API|ENDPOINT|BACKEND|SERVER/i.test(m[1]) && /^https?:\/\//i.test(val) && !manifest.detectedBackendUrl) {
-            manifest.detectedBackendUrl = val;
-          }
-          if (/WS|SOCKET/i.test(m[1]) && /^wss?:\/\//i.test(val) && !manifest.detectedWsUrl) {
-            manifest.detectedWsUrl = val;
-          }
-          if (/KEY|TOKEN|SECRET/i.test(m[1]) && val.length >= 6 && !manifest.detectedApiKey) {
-            manifest.detectedApiKey = val;
-          }
-        }
-      });
-    }
-
-    // Parse JSON config files (m7.json, config.json, server.json, package.json)
-    if (lower.endsWith('.json')) {
-      try {
-        const j = JSON.parse(txt);
-        const urlCand = j.backendUrl || j.apiUrl || j.serverUrl || j.m7Url || j.baseUrl || (j.server && j.server.url) || (j.api && j.api.baseUrl) || j.proxy;
-        if (typeof urlCand === 'string' && /^https?:\/\//i.test(urlCand) && !manifest.detectedBackendUrl) {
-          manifest.detectedBackendUrl = urlCand;
-        }
-        const keyCand = j.apiKey || j.token || j.secretKey || (j.api && j.api.key);
-        if (typeof keyCand === 'string' && keyCand.length >= 4 && !manifest.detectedApiKey) {
-          manifest.detectedApiKey = keyCand;
-        }
-      } catch (e) {}
-    }
-
-    // Scan JS/HTML/PHP/PY for API routes and server URLs
-    const routeMatches = txt.match(/['"`](\/api\/[A-Za-z0-9_\-\/.]+)['"`]/g);
-    if (routeMatches) {
-      routeMatches.forEach(function(rm) {
-        const cleanRoute = rm.slice(1, -1);
-        if (manifest.apiEndpoints.indexOf(cleanRoute) === -1) manifest.apiEndpoints.push(cleanRoute);
-      });
-    }
-    const urlMatches = txt.match(/https?:\/\/[A-Za-z0-9.\-]+(?::\d+)?(?:\/[A-Za-z0-9_\-\/.]*)?/g);
-    if (urlMatches) {
-      urlMatches.forEach(function(u) {
-        if (!/cdn\.|fonts\.|googleapis|unpkg|jsdelivr|w3\.org|schema\.org|example\.com/i.test(u) && !manifest.detectedBackendUrl) {
-          manifest.detectedBackendUrl = u;
-        }
-      });
-    }
-  });
-
-  currentRuntimeManifest = manifest;
-
-  if (autoApplyDetected) {
-    const cfg = getM7RuntimeConfig();
-    let changed = false;
-    if (!cfg.backendUrl && manifest.detectedBackendUrl) {
-      cfg.backendUrl = manifest.detectedBackendUrl;
-      changed = true;
-    }
-    if (!cfg.apiKey && manifest.detectedApiKey) {
-      cfg.apiKey = manifest.detectedApiKey;
-      changed = true;
-    }
-    if (!cfg.wsUrl && manifest.detectedWsUrl) {
-      cfg.wsUrl = manifest.detectedWsUrl;
-      changed = true;
-    }
-    if (Object.keys(manifest.parsedEnv).length > 0) {
-      try {
-        const existingEnv = JSON.parse(cfg.customEnvJson || '{}');
-        cfg.customEnvJson = JSON.stringify(Object.assign({}, manifest.parsedEnv, existingEnv), null, 2);
-        changed = true;
-      } catch (e) {}
-    }
-    if (changed) saveM7RuntimeConfigObj(cfg);
-  }
-  return manifest;
 }
 
 function escapeHtml(str) { return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
@@ -2300,392 +1906,28 @@ function resolveFileEntry(filesMap, rawRef) {
   return null;
 }
 
-function buildM7RuntimeBridgeScript(filesMap, manifest, m7LinkUrl) {
-  var runtimeCfg = getM7RuntimeConfig();
-  var activeConn = getActiveM7Connector();
-  var m7Origin = (runtimeCfg.m7Origin || (activeConn && activeConn.siteUrl) || getEffectiveBaseUrl() || '').replace(/#.*$/, '');
-  var backendUrl = (runtimeCfg.backendUrl || (activeConn && activeConn.apiUrl) || manifest.detectedBackendUrl || '').replace(/\/+$/, '');
-  var apiKey = runtimeCfg.apiKey || (activeConn && getConnectorToken(activeConn.id)) || manifest.detectedApiKey || '';
-  var wsUrl = runtimeCfg.wsUrl || manifest.detectedWsUrl || (backendUrl ? backendUrl.replace(/^http/i, 'ws') : '');
-  var envObj = Object.assign({}, manifest.parsedEnv || {});
-  try {
-    Object.assign(envObj, JSON.parse(runtimeCfg.customEnvJson || '{}'));
-  } catch (e) {}
-
-  // Build Virtual File System (VFS) & Pre-populate M7_VIRTUAL_FILES for JSON / Server / Assets
-  var vfs = {};
-  var virtualEndpoints = {
-    "/api/status": { status: "online", ok: true, message: "เชื่อมต่อ M7 Server สำเร็จ!", projectId: currentProjectId || "m7-proj" },
-    "/m7/runtime-status": { ok: true, connected: true, engine: "M7-VIRTUAL-SERVER-3.0", m7Origin: m7Origin, backendUrl: backendUrl, linkUrl: m7LinkUrl || "" }
-  };
-  var serverScripts = [];
-
-  Object.keys(filesMap || {}).forEach(function(k) {
-    var item = filesMap[k];
-    if (!item) return;
-    if (item.isBinary && item.dataUrl) {
-      vfs[k] = { binary: true, mime: item.mime, dataUrl: item.dataUrl };
-    } else if (!item.isBinary) {
-      vfs[k] = { binary: false, mime: item.mime, text: item.text || '' };
-      var normK = '/' + normalizeAssetPath(k);
-      if (k.toLowerCase().endsWith('.json')) {
-        try {
-          virtualEndpoints[normK] = JSON.parse(item.text || '{}');
-          virtualEndpoints['/api/' + normalizeAssetPath(k)] = virtualEndpoints[normK];
-        } catch (e) {}
-      }
-      if (manifest.serverFiles && manifest.serverFiles.indexOf(k) !== -1 && k.toLowerCase().endsWith('.js')) {
-        serverScripts.push({ fileName: k, content: item.text || '' });
-      }
-    }
-  });
-
-  var bridgePayload = {
-    version: 'M7-VIRTUAL-SERVER-3.0',
-    projectId: currentProjectId || 'm7-proj',
-    projectName: currentProjectName || 'M7 App',
-    m7LinkUrl: m7LinkUrl || '',
-    m7Origin: m7Origin,
-    backendUrl: backendUrl,
-    apiKey: apiKey,
-    wsUrl: wsUrl,
-    env: envObj,
-    proxyFetchToM7: runtimeCfg.proxyFetchToM7 !== false,
-    emulateServerRoutes: runtimeCfg.emulateServerRoutes !== false,
-    serverFiles: manifest.serverFiles || [],
-    apiEndpoints: manifest.apiEndpoints || [],
-    virtualEndpoints: virtualEndpoints,
-    serverScripts: serverScripts,
-    vfs: vfs
-  };
-
-  var safeJson = JSON.stringify(bridgePayload).replace(/<\/script>/gi, '<\\/script>');
-
-  return '<!-- M7 Virtual Server & Runtime Bridge v3.0 (ฝังลงในหน้าเว็บ M7 และหน้าลิงก์แชร์) -->\n<script>\n' +
-    '(function(){\n' +
-    '  console.log("🚀 M7 Runtime Bridge v3.0: เริ่มทำงาน...");\n' +
-    '  var M7 = ' + safeJson + ';\n' +
-    '  window.__M7_RUNTIME__ = M7;\n' +
-    '  window.M7_CONFIG = { M7_URL: M7.m7Origin, LINK_URL: M7.m7LinkUrl, API_URL: M7.backendUrl, WS_URL: M7.wsUrl, API_KEY: M7.apiKey, ENV: M7.env };\n' +
-    '  window.process = window.process || { env: {} };\n' +
-    '  window.process.env = Object.assign({}, window.process.env, M7.env, { M7_ORIGIN: M7.m7Origin, API_URL: M7.backendUrl, BACKEND_URL: M7.backendUrl });\n' +
-    '\n' +
-    '  // 1. เก็บไฟล์โปรเจกต์ทั้งหมดที่ผู้ใช้สร้างหรืออัปโหลดใน M7 (จำลองโครงสร้างไฟล์ & API Endpoints)\n' +
-    '  window.M7_VIRTUAL_FILES = Object.assign({}, M7.virtualEndpoints || {}, window.M7_VIRTUAL_FILES || {});\n' +
-    '\n' +
-    '  // 2. เก็บฐานข้อมูลจำลองในเครื่อง และซิงก์ผ่าน BroadcastChannel (คุยกันข้ามแท็บ/หน้าต่างได้แบบเรียลไทม์)\n' +
-    '  var dbStorageKey = "M7_SERVER_DB_" + (M7.projectId || "default");\n' +
-    '  var m7Channel = null;\n' +
-    '  try { m7Channel = new BroadcastChannel("m7_server_sync_" + (M7.projectId || "default")); } catch (e) {}\n' +
-    '  var m7Database = {};\n' +
-    '  try { m7Database = JSON.parse(localStorage.getItem(dbStorageKey) || localStorage.getItem("M7_SERVER_DB") || "{}"); } catch (e) { m7Database = {}; }\n' +
-    '  window.M7_SERVER_DB = m7Database;\n' +
-    '\n' +
-    '  if (m7Channel) {\n' +
-    '    m7Channel.onmessage = function(event) {\n' +
-    '      if (event.data && event.data.type === "SYNC_DB") {\n' +
-    '        Object.assign(m7Database, event.data.payload);\n' +
-    '        try {\n' +
-    '          localStorage.setItem(dbStorageKey, JSON.stringify(m7Database));\n' +
-    '          localStorage.setItem("M7_SERVER_DB", JSON.stringify(m7Database));\n' +
-    '        } catch (e) {}\n' +
-    '        window.dispatchEvent(new CustomEvent("m7:db-sync", { detail: m7Database }));\n' +
-    '      }\n' +
-    '    };\n' +
-    '  }\n' +
-    '\n' +
-    '  function saveM7DB() {\n' +
-    '    try {\n' +
-    '      localStorage.setItem(dbStorageKey, JSON.stringify(m7Database));\n' +
-    '      localStorage.setItem("M7_SERVER_DB", JSON.stringify(m7Database));\n' +
-    '    } catch (e) {}\n' +
-    '    if (m7Channel) {\n' +
-    '      try { m7Channel.postMessage({ type: "SYNC_DB", payload: m7Database }); } catch (e) {}\n' +
-    '    }\n' +
-    '    window.dispatchEvent(new CustomEvent("m7:db-sync", { detail: m7Database }));\n' +
-    '  }\n' +
-    '  window.M7_SaveDB = saveM7DB;\n' +
-    '\n' +
-    '  function normPath(u) {\n' +
-    '    return String(u || "").split("?")[0].split("#")[0].replace(/^(\.\.\/)+/, "").replace(/^\.\//, "").replace(/^\/+/, "");\n' +
-    '  }\n' +
-    '  function parseQuery(u) {\n' +
-    '    var q = {};\n' +
-    '    var idx = String(u || "").indexOf("?");\n' +
-    '    if (idx === -1) return q;\n' +
-    '    String(u).slice(idx + 1).split("#")[0].split("&").forEach(function(pair) {\n' +
-    '      if (!pair) return;\n' +
-    '      var kv = pair.split("=");\n' +
-    '      q[decodeURIComponent(kv[0])] = decodeURIComponent(kv[1] || "");\n' +
-    '    });\n' +
-    '    return q;\n' +
-    '  }\n' +
-    '  function findVfs(u) {\n' +
-    '    var p = normPath(u);\n' +
-    '    if (!p) return null;\n' +
-    '    if (M7.vfs[p]) return M7.vfs[p];\n' +
-    '    var lp = p.toLowerCase();\n' +
-    '    var ks = Object.keys(M7.vfs);\n' +
-    '    for (var i = 0; i < ks.length; i++) {\n' +
-    '      if (normPath(ks[i]).toLowerCase() === lp) return M7.vfs[ks[i]];\n' +
-    '    }\n' +
-    '    return null;\n' +
-    '  }\n' +
-    '\n' +
-    '  // 3. ฟังก์ชันสำหรับให้ระบบ M7 โหลดไฟล์โค้ด Server ของผู้ใช้เข้ามารันใน Sandbox\n' +
-    '  window.M7_RegisterServerFile = function(fileName, content) {\n' +
-    '    console.log("📦 โหลดไฟล์ Server เข้าสู่ M7 Engine:", fileName);\n' +
-    '    try {\n' +
-    '      if (fileName.endsWith(".json")) {\n' +
-    '        var route = "/" + fileName.replace(/^\/+/, "");\n' +
-    '        window.M7_VIRTUAL_FILES[route] = JSON.parse(content);\n' +
-    '      }\n' +
-    '      if (fileName.endsWith(".js") && (fileName.toLowerCase().includes("server") || fileName.toLowerCase().includes("api") || fileName.toLowerCase().includes("backend"))) {\n' +
-    '        var runVirtualServer = new Function("M7_DB", "M7_ROUTES", "M7_SAVE", "M7_CONFIG", content);\n' +
-    '        runVirtualServer(m7Database, window.M7_VIRTUAL_FILES, saveM7DB, window.M7_CONFIG);\n' +
-    '      }\n' +
-    '    } catch (err) {\n' +
-    '      console.warn("⚠️ แจ้งเตือนการรันไฟล์ Server จำลอง (" + fileName + "):", err.message);\n' +
-    '    }\n' +
-    '  };\n' +
-    '\n' +
-    '  // โหลดไฟล์ Server จากแพ็กเกจ ZIP เข้าสู่ Engine อัตโนมัติ\n' +
-    '  if (Array.isArray(M7.serverScripts)) {\n' +
-    '    M7.serverScripts.forEach(function(sc) {\n' +
-    '      window.M7_RegisterServerFile(sc.fileName, sc.content);\n' +
-    '    });\n' +
-    '  }\n' +
-    '\n' +
-    '  // ตัวประมวลผลคำขอเข้าสู่ M7 Virtual Server (รองรับ GET, POST, PUT, PATCH, DELETE และ Custom Handler)\n' +
-    '  async function handleVirtualServerRequest(cleanPath, method, bodyRaw, queryObj) {\n' +
-    '    var routeKey = cleanPath.startsWith("/") ? cleanPath : "/" + cleanPath;\n' +
-    '    var routeNoQuery = routeKey.split("?")[0];\n' +
-    '    var virtualTarget = window.M7_VIRTUAL_FILES[routeNoQuery] !== undefined ? window.M7_VIRTUAL_FILES[routeNoQuery] : window.M7_VIRTUAL_FILES[normPath(routeNoQuery)];\n' +
-    '\n' +
-    '    // กรณีผู้ใช้ลงทะเบียน Route เป็นฟังก์ชัน Handler ใน server.js\n' +
-    '    if (typeof virtualTarget === "function") {\n' +
-    '      var parsedBody = {};\n' +
-    '      try { parsedBody = typeof bodyRaw === "string" ? JSON.parse(bodyRaw) : (bodyRaw || {}); } catch (e) { parsedBody = { raw: bodyRaw }; }\n' +
-    '      var handlerResult = await virtualTarget({ method: method, path: routeNoQuery, query: queryObj, body: parsedBody, db: m7Database, save: saveM7DB });\n' +
-    '      return new Response(JSON.stringify(handlerResult), { status: 200, headers: { "Content-Type": "application/json", "X-M7-Source": "M7-VIRTUAL-HANDLER" } });\n' +
-    '    }\n' +
-    '\n' +
-    '    // กรณีมีไฟล์ API / JSON ที่ผู้ใช้สร้างไว้ในโปรเจกต์ M7 (เมื่อเรียก GET)\n' +
-    '    if (method === "GET" && virtualTarget !== undefined) {\n' +
-    '      return new Response(JSON.stringify(virtualTarget), { status: 200, headers: { "Content-Type": "application/json", "X-M7-Source": "M7-VIRTUAL-FILES" } });\n' +
-    '    }\n' +
-    '\n' +
-    '    // กรณีส่งข้อมูล (POST / PUT / PATCH) ให้บันทึกลง M7 Server DB อัตโนมัติ\n' +
-    '    if (method === "POST" || method === "PUT" || method === "PATCH") {\n' +
-    '      var bodyData = {};\n' +
-    '      try {\n' +
-    '        bodyData = typeof bodyRaw === "string" ? JSON.parse(bodyRaw) : (bodyRaw || {});\n' +
-    '      } catch (e) {\n' +
-    '        bodyData = { raw: bodyRaw };\n' +
-    '      }\n' +
-    '      if (!Array.isArray(m7Database[routeNoQuery])) m7Database[routeNoQuery] = [];\n' +
-    '      var record = { id: (bodyData && bodyData.id) || Date.now(), data: bodyData, timestamp: new Date().toISOString() };\n' +
-    '      if (method === "PUT" || method === "PATCH") {\n' +
-    '        var existingIdx = m7Database[routeNoQuery].findIndex(function(r) { return String(r.id) === String(record.id) || (queryObj.id && String(r.id) === String(queryObj.id)); });\n' +
-    '        if (existingIdx >= 0) {\n' +
-    '          m7Database[routeNoQuery][existingIdx] = Object.assign({}, m7Database[routeNoQuery][existingIdx], record);\n' +
-    '        } else {\n' +
-    '          m7Database[routeNoQuery].push(record);\n' +
-    '        }\n' +
-    '      } else {\n' +
-    '        m7Database[routeNoQuery].push(record);\n' +
-    '      }\n' +
-    '      saveM7DB();\n' +
-    '      return new Response(JSON.stringify({ ok: true, saved: record, total: m7Database[routeNoQuery].length }), { status: 200, headers: { "Content-Type": "application/json", "X-M7-Source": "M7-SERVER-DB" } });\n' +
-    '    }\n' +
-    '\n' +
-    '    // กรณีลบข้อมูล (DELETE)\n' +
-    '    if (method === "DELETE") {\n' +
-    '      if (Array.isArray(m7Database[routeNoQuery])) {\n' +
-    '        if (queryObj && queryObj.id) {\n' +
-    '          m7Database[routeNoQuery] = m7Database[routeNoQuery].filter(function(r) { return String(r.id) !== String(queryObj.id); });\n' +
-    '        } else {\n' +
-    '          m7Database[routeNoQuery] = [];\n' +
-    '        }\n' +
-    '        saveM7DB();\n' +
-    '      }\n' +
-    '      return new Response(JSON.stringify({ ok: true, deleted: true, path: routeNoQuery }), { status: 200, headers: { "Content-Type": "application/json", "X-M7-Source": "M7-SERVER-DB" } });\n' +
-    '    }\n' +
-    '\n' +
-    '    // กรณีดึงข้อมูล (GET) ให้ส่งข้อมูลที่เคยบันทึกไว้กลับไป\n' +
-    '    var records = m7Database[routeNoQuery] || [];\n' +
-    '    if (queryObj && queryObj.id && Array.isArray(records)) {\n' +
-    '      var foundItem = records.find(function(r) { return String(r.id) === String(queryObj.id); }) || null;\n' +
-    '      return new Response(JSON.stringify({ ok: true, path: routeNoQuery, item: foundItem, data: records }), { status: 200, headers: { "Content-Type": "application/json", "X-M7-Source": "M7-SERVER-DB" } });\n' +
-    '    }\n' +
-    '    return new Response(JSON.stringify({ ok: true, path: routeNoQuery, data: records }), { status: 200, headers: { "Content-Type": "application/json", "X-M7-Source": "M7-SERVER-DB" } });\n' +
-    '  }\n' +
-    '\n' +
-    '  // 4. ดักจับคำขอ fetch() ทั้งหมดที่วิ่งไปหา /api/*, /m7/*, localhost หรือไฟล์ใน ZIP\n' +
-    '  var originalFetch = window.fetch ? window.fetch.bind(window) : null;\n' +
-    '  if (originalFetch) {\n' +
-    '    window.fetch = async function(resource, config) {\n' +
-    '      config = config || {};\n' +
-    '      var url = typeof resource === "string" ? resource : (resource && resource.url ? resource.url : "");\n' +
-    '      var method = (config.method || (typeof resource !== "string" && resource && resource.method) || "GET").toUpperCase();\n' +
-    '      var queryObj = parseQuery(url);\n' +
-    '\n' +
-    '      // 4.1 ตรวจสอบไฟล์ภายในแพ็กเกจ ZIP (VFS) ก่อน\n' +
-    '      if (!/^https?:\/\//i.test(url) && !url.startsWith("data:") && !url.startsWith("blob:")) {\n' +
-    '        var localEntry = findVfs(url);\n' +
-    '        if (localEntry && !url.startsWith("/api/") && !url.startsWith("api/")) {\n' +
-    '          var bodyData = localEntry.binary ? localEntry.dataUrl : localEntry.text;\n' +
-    '          return new Response(bodyData, { status: 200, headers: { "Content-Type": localEntry.mime || "text/plain;charset=utf-8", "X-M7-Source": "ZIP-VFS" } });\n' +
-    '        }\n' +
-    '      }\n' +
-    '\n' +
-    '      // 4.2 ตรวจสอบว่าเป็นคำขอที่ยิงเข้า Server ของผู้ใช้หรือไม่\n' +
-    '      var isLocalServer = /^https?:\/\/(localhost|127\.0\.0\.1|0\.0\.0\.0)(:\d+)?/i.test(url) ||\n' +
-    '                          url.startsWith("/api/") ||\n' +
-    '                          url.startsWith("api/") ||\n' +
-    '                          url === "/api" ||\n' +
-    '                          url.startsWith("/m7/") ||\n' +
-    '                          url.startsWith("/server/");\n' +
-    '\n' +
-    '      if (isLocalServer) {\n' +
-    '        console.log("⚡ M7 Bridge ดักจับคำขอ Server:", url, method);\n' +
-    '        var cleanPath = url.replace(/^https?:\/\/(localhost|127\.0\.0\.1|0\.0\.0\.0)(:\d+)?/i, "");\n' +
-    '        if (!cleanPath.startsWith("/")) cleanPath = "/" + cleanPath;\n' +
-    '        var cleanPathNoQuery = cleanPath.split("?")[0];\n' +
-    '\n' +
-    '        // หากตั้งค่า External Backend URL ไว้ ให้ลองยิงไปเซิร์ฟเวอร์จริงก่อน แล้วค่อย Fallback เข้า M7 Virtual Server\n' +
-    '        if (M7.proxyFetchToM7 && M7.backendUrl && /^https?:\/\//i.test(M7.backendUrl) && window.M7_VIRTUAL_FILES[cleanPathNoQuery] === undefined) {\n' +
-    '          try {\n' +
-    '            var realTarget = M7.backendUrl + cleanPath;\n' +
-    '            var headers = new Headers(config.headers || {});\n' +
-    '            if (M7.apiKey && !headers.has("Authorization")) headers.set("Authorization", "Bearer " + M7.apiKey);\n' +
-    '            if (M7.m7LinkUrl && !headers.has("X-M7-Link")) headers.set("X-M7-Link", M7.m7LinkUrl);\n' +
-    '            if (M7.projectId && !headers.has("X-M7-Project")) headers.set("X-M7-Project", M7.projectId);\n' +
-    '            var remoteOpts = Object.assign({}, config, { headers: headers });\n' +
-    '            var realRes = await originalFetch(realTarget, remoteOpts);\n' +
-    '            if (realRes && realRes.ok) return realRes;\n' +
-    '          } catch (remoteErr) {\n' +
-    '            if (!M7.emulateServerRoutes) throw remoteErr;\n' +
-    '          }\n' +
-    '        }\n' +
-    '\n' +
-    '        // ประมวลผลผ่าน M7 Virtual Server & BroadcastChannel DB\n' +
-    '        return handleVirtualServerRequest(cleanPath, method, config.body, queryObj);\n' +
-    '      }\n' +
-    '\n' +
-    '      // 4.3 หากเป็นลิงก์ภายนอกปกติ ให้ทำงานตามเดิม\n' +
-    '      return originalFetch.apply(this, arguments);\n' +
-    '    };\n' +
-    '  }\n' +
-    '\n' +
-    '  // 5. รองรับ XMLHttpRequest (XHR / jQuery $.ajax / Axios) ที่ยิงเข้า /api/* หรือ localhost\n' +
-    '  if (window.XMLHttpRequest) {\n' +
-    '    var OrigXHR = window.XMLHttpRequest;\n' +
-    '    window.XMLHttpRequest = function() {\n' +
-    '      var xhr = new OrigXHR();\n' +
-    '      var _method = "GET";\n' +
-    '      var _url = "";\n' +
-    '      var _isLocal = false;\n' +
-    '      var origOpen = xhr.open;\n' +
-    '      var origSend = xhr.send;\n' +
-    '      xhr.open = function(method, url) {\n' +
-    '        _method = (method || "GET").toUpperCase();\n' +
-    '        _url = String(url || "");\n' +
-    '        _isLocal = /^https?:\/\/(localhost|127\.0\.0\.1|0\.0\.0\.0)(:\d+)?/i.test(_url) || _url.startsWith("/api/") || _url.startsWith("api/") || _url.startsWith("/m7/");\n' +
-    '        if (!_isLocal) return origOpen.apply(xhr, arguments);\n' +
-    '      };\n' +
-    '      xhr.send = function(body) {\n' +
-    '        if (!_isLocal) return origSend.apply(xhr, arguments);\n' +
-    '        var cleanPath = _url.replace(/^https?:\/\/(localhost|127\.0\.0\.1|0\.0\.0\.0)(:\d+)?/i, "");\n' +
-    '        if (!cleanPath.startsWith("/")) cleanPath = "/" + cleanPath;\n' +
-    '        handleVirtualServerRequest(cleanPath, _method, body, parseQuery(_url)).then(function(resp) {\n' +
-    '          return resp.text().then(function(txt) {\n' +
-    '            Object.defineProperty(xhr, "readyState", { value: 4 });\n' +
-    '            Object.defineProperty(xhr, "status", { value: 200 });\n' +
-    '            Object.defineProperty(xhr, "statusText", { value: "OK" });\n' +
-    '            Object.defineProperty(xhr, "responseText", { value: txt });\n' +
-    '            Object.defineProperty(xhr, "response", { value: txt });\n' +
-    '            if (typeof xhr.onreadystatechange === "function") xhr.onreadystatechange();\n' +
-    '            if (typeof xhr.onload === "function") xhr.onload();\n' +
-    '          });\n' +
-    '        });\n' +
-    '      };\n' +
-    '      return xhr;\n' +
-    '    };\n' +
-    '  }\n' +
-    '\n' +
-    '  // 6. Auto-rewrite localhost WebSocket connections to M7 WS URL\n' +
-    '  if (window.WebSocket && M7.wsUrl) {\n' +
-    '    var OrigWS = window.WebSocket;\n' +
-    '    window.WebSocket = function(url, protocols) {\n' +
-    '      var u = String(url || "");\n' +
-    '      if (/^wss?:\/\/(localhost|127\.0\.0\.1|0\.0\.0\.0)(:\d+)?/i.test(u)) {\n' +
-    '        u = u.replace(/^wss?:\/\/(localhost|127\.0\.0\.1|0\.0\.0\.0)(:\d+)?/i, M7.wsUrl);\n' +
-    '      }\n' +
-    '      return protocols ? new OrigWS(u, protocols) : new OrigWS(u);\n' +
-    '    };\n' +
-    '    window.WebSocket.prototype = OrigWS.prototype;\n' +
-    '  }\n' +
-    '\n' +
-    '  // 7. Multi-page HTML navigation inside ZIP via postMessage to M7 Host\n' +
-    '  document.addEventListener("click", function(ev) {\n' +
-    '    var a = ev.target && ev.target.closest ? ev.target.closest("a[href]") : null;\n' +
-    '    if (!a) return;\n' +
-    '    var href = a.getAttribute("href") || "";\n' +
-    '    if (!href || href.startsWith("#") || /^(https?:|mailto:|tel:|javascript:)/i.test(href)) return;\n' +
-    '    var targetFile = findVfs(href);\n' +
-    '    if (targetFile && !targetFile.binary && /\.html?$/i.test(normPath(href))) {\n' +
-    '      ev.preventDefault();\n' +
-    '      if (window.parent && window.parent !== window) {\n' +
-    '        window.parent.postMessage({ type: "M7_NAVIGATE_HTML", path: normPath(href) }, "*");\n' +
-    '      }\n' +
-    '    }\n' +
-    '  }, true);\n' +
-    '})();\n' +
-    '</' + 'script>\n';
-}
-
-window.addEventListener('message', function(ev) {
-  if (ev && ev.data && ev.data.type === 'M7_NAVIGATE_HTML' && ev.data.path) {
-    const found = resolveFileEntry(currentFiles, ev.data.path);
-    if (found) {
-      runActiveFileNow(found.key);
-      showToast('📄 เปิดหน้า ' + found.key);
-    }
-  }
-});
-
-function buildBundledHtml(filesMap, targetHtmlKey, overrideLinkUrl, independentMode) {
-  var keys = Object.keys(filesMap || {});
-  var manifest = analyzeProjectRuntimeManifest(filesMap, false);
-  var runtimeCfg = getM7RuntimeConfig();
+function buildBundledHtml(filesMap, targetHtmlKey) {
+  var keys = Object.keys(filesMap);
   var htmlKey = (targetHtmlKey && filesMap[targetHtmlKey]) ? targetHtmlKey : null;
   if (!htmlKey) {
     if (selectedPath && selectedPath.toLowerCase().endsWith('.html') && filesMap[selectedPath]) {
       htmlKey = selectedPath;
     } else {
-      htmlKey = manifest.entryHtml;
+      htmlKey = keys.find(function(k) { return k.toLowerCase() === 'index.html'; })
+             || keys.find(function(k) { return k.toLowerCase().endsWith('/index.html'); })
+             || keys.find(function(k) { return k.toLowerCase().endsWith('.html'); });
     }
   }
-
-  var currentShareVal = overrideLinkUrl || (document.getElementById('shareUrlInput') && document.getElementById('shareUrlInput').value) || '';
-  if (currentShareVal.startsWith('⏳')) currentShareVal = '';
-  var bridgeTag = (!independentMode && runtimeCfg.autoInjectBridge !== false) ? buildM7RuntimeBridgeScript(filesMap, manifest, currentShareVal) : '';
-
   if (!htmlKey) {
     var cssAll = keys.filter(function(k) { return k.toLowerCase().endsWith('.css'); }).map(function(k) { return filesMap[k].text || ''; }).join('\n');
-    var jsAll = keys.filter(function(k) {
-      var l = k.toLowerCase();
-      return l.endsWith('.js') && manifest.serverFiles.indexOf(k) === -1;
-    }).map(function(k) { return filesMap[k].text || ''; }).join('\n');
-    return '<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">' + bridgeTag + '<style>' + cssAll + '</style></head><body><div id="app"></div><script>' + jsAll + '</' + 'script></body></html>';
+    var jsAll = keys.filter(function(k) { return k.toLowerCase().endsWith('.js'); }).map(function(k) { return filesMap[k].text || ''; }).join('\n');
+    return '<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>' + cssAll + '</style></head><body><div id="app"></div><script>' + jsAll + '</' + 'script></body></html>';
   }
 
   var html = filesMap[htmlKey].text || '';
   var usedKeys = {};
   usedKeys[htmlKey] = true;
 
-  // Inline all <link rel="stylesheet"> and icons
   html = html.replace(/<link\b[^>]*href=["']([^"']+)["'][^>]*>/gi, function(fullTag, href) {
     if (/^(https?:|data:|blob:|\/\/)/i.test(href)) return fullTag;
     var found = resolveFileEntry(filesMap, href);
@@ -2707,24 +1949,21 @@ function buildBundledHtml(filesMap, targetHtmlKey, overrideLinkUrl, independentM
     return fullTag;
   });
 
-  // Inline all <script src="..."> (preserving type="module" if needed)
-  html = html.replace(/<script\b([^>]*?)\bsrc=["']([^"']+)["']([^>]*)>\s*<\/script>/gi, function(fullTag, preAttr, src, postAttr) {
+  html = html.replace(/<script\b[^>]*\bsrc=["']([^"']+)["'][^>]*>\s*<\/script>/gi, function(fullTag, src) {
     if (/^(https?:|data:|blob:|\/\/)/i.test(src)) return fullTag;
     var found = resolveFileEntry(filesMap, src);
     if (!found || found.file.isBinary) return fullTag;
     usedKeys[found.key] = true;
     var safeJs = (found.file.text || '').replace(/<\/script>/gi, '<\\/script>');
-    var attrs = (preAttr + ' ' + postAttr).trim();
-    return '<script' + (attrs ? ' ' + attrs : '') + '>\n' + safeJs + '\n</' + 'script>';
+    return '<script>\n' + safeJs + '\n</' + 'script>';
   });
 
-  // Replace binary assets (images, fonts, audio, video) across HTML & inline CSS/JS
   keys.forEach(function(path) {
     if (path === htmlKey) return;
     var f = filesMap[path];
     var cleanP = normalizeAssetPath(path);
     var baseP = cleanP.split('/').pop();
-    var cands = [path, cleanP, './' + cleanP, '/' + cleanP, baseP].filter(function(v, i, arr) { return v && arr.indexOf(v) === i; });
+    var cands = [path, cleanP, './' + cleanP, baseP].filter(function(v, i, arr) { return v && arr.indexOf(v) === i; });
     if (f.isBinary && f.dataUrl) {
       cands.forEach(function(cand) {
         while (html.indexOf('"' + cand + '"') !== -1) {
@@ -2733,36 +1972,21 @@ function buildBundledHtml(filesMap, targetHtmlKey, overrideLinkUrl, independentM
         while (html.indexOf("'" + cand + "'") !== -1) {
           html = html.split("'" + cand + "'").join("'" + f.dataUrl + "'");
         }
-        while (html.indexOf('(' + cand + ')') !== -1) {
-          html = html.split('(' + cand + ')').join('(' + f.dataUrl + ')');
-        }
       });
-    } else if (!usedKeys[path] && path.toLowerCase().endsWith('.css') && !path.toLowerCase().includes('node_modules')) {
+    } else if (!usedKeys[path] && path.toLowerCase().endsWith('.css')) {
       if (html.indexOf('</head>') !== -1) html = html.replace('</head>', '<style>\n' + (f.text || '') + '\n</' + 'style>\n</head>');
-    } else if (!usedKeys[path] && path.toLowerCase().endsWith('.js') && manifest.serverFiles.indexOf(path) === -1 && !path.toLowerCase().includes('node_modules')) {
-      // Only auto-inject unreferenced frontend JS if the HTML has no script tags at all
-      if (!/<script\b/i.test(html)) {
-        var safeJs2 = (f.text || '').replace(/<\/script>/gi, '<\\/script>');
-        if (html.indexOf('</body>') !== -1) html = html.replace('</body>', '<script>\n' + safeJs2 + '\n</' + 'script>\n</body>');
-      }
+    } else if (!usedKeys[path] && path.toLowerCase().endsWith('.js')) {
+      var safeJs2 = (f.text || '').replace(/<\/script>/gi, '<\\/script>');
+      if (html.indexOf('</body>') !== -1) html = html.replace('</body>', '<script>\n' + safeJs2 + '\n</' + 'script>\n</body>');
     }
   });
-
-  // Inject M7 Full-Stack Runtime Bridge at top of <head> so it intercepts fetch/XHR/WS before app scripts run
-  if (bridgeTag) {
-    if (/<head[^>]*>/i.test(html)) {
-      html = html.replace(/<head[^>]*>/i, function(m) { return m + '\n' + bridgeTag; });
-    } else {
-      html = bridgeTag + '\n' + html;
-    }
-  }
 
   return html;
 }
 
 var _activeFrameBlobUrl = null;
-function runActiveFileNow(overrideHtmlKey, independentMode) {
-  var bundled = buildBundledHtml(currentFiles, overrideHtmlKey, null, !!independentMode);
+function runActiveFileNow(overrideHtmlKey) {
+  var bundled = buildBundledHtml(currentFiles, overrideHtmlKey);
   var frame = document.getElementById('previewFrame');
   try {
     if (_activeFrameBlobUrl) { try { URL.revokeObjectURL(_activeFrameBlobUrl); } catch (e) {} }
@@ -3023,6 +2247,13 @@ function getM7ProjectSecurity() {
 function saveM7ProjectSecurityLocal(config) {
   safeSetItem(M7_SECURITY_PREFIX + (currentProjectId || 'default'), JSON.stringify(config));
 }
+function applyM7EditorLock() {
+  const lock = document.getElementById('m7EditorLock');
+  if (!lock) return;
+  const isPublicShare = document.body.classList.contains('shared-mode');
+  const enabled = !!getM7ProjectSecurity().private;
+  lock.classList.toggle('show', enabled && !isPublicShare);
+}
 function openM7Security() {
   const cfg = getM7ProjectSecurity();
   document.getElementById('m7PrivateEnabled').checked = !!cfg.private;
@@ -3102,6 +2333,7 @@ async function saveM7SecuritySettings() {
     return showToast('โหมดส่วนตัวต้องกำหนดอีเมลที่อนุญาตอย่างน้อย 1 อีเมล');
   }
   saveM7ProjectSecurityLocal(cfg);
+  applyM7EditorLock();
   const connector = getActiveM7Connector();
   if (connector && getConnectorToken(connector.id)) {
     try {
@@ -3138,77 +2370,6 @@ async function saveM7SecuritySettings() {
   if (cfg.autoSync) await saveAndGeneratePublicLink(true);
 }
 
-// INDEPENDENT LINK ENGINE (#i=): embeds the project payload in this site's URL.
-// The destination uses this same single M7 HTML file as a lightweight viewer,
-// but it does not fetch project files from Cloud/SMG or inject the M7 runtime bridge.
-async function createIndependentLink() {
-  if (!Object.keys(currentFiles || {}).length) {
-    showToast('กรุณาอัปโหลด ZIP หรือ HTML ก่อนสร้างลิงก์');
-    return;
-  }
-  const btn = document.getElementById('independentLinkBtn');
-  const oldText = btn ? btn.textContent : '';
-  if (btn) { btn.disabled = true; btn.textContent = '⏳ กำลังฝังไฟล์ในลิงก์...'; }
-  try {
-    const expiryMode = (document.getElementById('linkExpirySelect') || {}).value || 'perm';
-    const expiresAt = computeExpiryTimestamp(expiryMode);
-    const standaloneHtml = buildBundledHtml(currentFiles, null, '', true);
-    const payload = {
-      v: 1,
-      n: currentProjectName || 'M7 Independent Web',
-      h: standaloneHtml,
-      e: expiresAt,
-      m: expiryMode,
-      t: Date.now()
-    };
-    const encoded = await compressCompactPayload(JSON.stringify(payload));
-    const base = getEffectiveBaseUrl().split('#')[0];
-    const link = base + '#i=' + encoded;
-    // Keep a practical limit to avoid producing links that browsers/chat apps truncate.
-    if (link.length > 1800000) {
-      throw new Error('โปรเจกต์มีขนาดใหญ่เกินไปสำหรับการฝังไว้ใน URL (ลิงก์ยาวเกินขีดจำกัดที่แนะนำ) กรุณาลดขนาดไฟล์รูป/เสียง/วิดีโอ');
-    }
-    const input = document.getElementById('shareUrlInput');
-    if (input) input.value = link;
-    const tag = document.getElementById('linkModeTag');
-    if (tag) {
-      tag.className = 'link-mode-tag tag-public';
-      tag.textContent = '🔗 ลิงก์แยกอิสระ • ฝังไฟล์ใน URL';
-    }
-    showToast('✅ สร้างลิงก์แยกอิสระแล้ว — ไฟล์ถูกฝังใน URL ไม่ได้อัปโหลดไป Cloud/SMG');
-  } catch (err) {
-    showToast('สร้างลิงก์ไม่สำเร็จ: ' + (err && err.message ? err.message : err));
-  } finally {
-    if (btn) { btn.disabled = false; btn.textContent = oldText || '🔗 ② สร้างลิงก์แยกอิสระ'; }
-  }
-}
-
-async function loadFromIndependentHash(encoded) {
-  showLoading(true, '🔗 กำลังเปิดเว็บจากข้อมูลที่ฝังอยู่ในลิงก์...');
-  try {
-    const json = await decompressCompactPayload(encoded);
-    const payload = JSON.parse(json);
-    if (!payload || payload.v !== 1 || typeof payload.h !== 'string' || !payload.h) {
-      throw new Error('ข้อมูลลิงก์แยกอิสระไม่ถูกต้อง');
-    }
-    if (isLinkExpired(payload.e)) {
-      throw new Error('⏰ ลิงก์นี้หมดอายุแล้ว (' + formatExpiryDate(payload.e) + ')');
-    }
-    currentProjectName = payload.n || 'M7 Independent Web';
-    document.title = currentProjectName;
-    document.body.classList.add('shared-mode');
-    const frame = document.getElementById('previewFrame');
-    if (!frame) throw new Error('ไม่พบพื้นที่แสดงผลเว็บ');
-    if (_activeFrameBlobUrl) { try { URL.revokeObjectURL(_activeFrameBlobUrl); } catch (e) {} }
-    _activeFrameBlobUrl = URL.createObjectURL(new Blob([payload.h], { type: 'text/html;charset=utf-8' }));
-    frame.removeAttribute('srcdoc');
-    frame.src = _activeFrameBlobUrl;
-    showLoading(false);
-  } catch (err) {
-    showLoading(true, '', '❌ ' + (err && err.message ? err.message : err));
-  }
-}
-
 async function saveAndGeneratePublicLink(silent) {
   if (Object.keys(currentFiles).length === 0) return;
   if (!currentProjectId) currentProjectId = 'proj-' + Date.now();
@@ -3228,24 +2389,12 @@ async function saveAndGeneratePublicLink(silent) {
   const customApiUrl = (safeGetItem(CUSTOM_API_KEY) || '').trim();
   let shareUrl = '';
 
-  const runtimeManifest = analyzeProjectRuntimeManifest(currentFiles, false);
-  const runtimeCfg = getM7RuntimeConfig();
   const payloadObj = {
     n: currentProjectName,
     f: currentFiles,
     e: expiresAt,
     m: expiryMode,
-    o: getCreatorMeta().name,
-    r: {
-      m7Origin: runtimeCfg.m7Origin || baseUrl,
-      backendUrl: runtimeCfg.backendUrl || runtimeManifest.detectedBackendUrl || '',
-      apiKey: runtimeCfg.apiKey || '',
-      wsUrl: runtimeCfg.wsUrl || runtimeManifest.detectedWsUrl || '',
-      customEnvJson: runtimeCfg.customEnvJson || '{}',
-      proxyFetchToM7: runtimeCfg.proxyFetchToM7 !== false,
-      autoInjectBridge: runtimeCfg.autoInjectBridge !== false,
-      emulateServerRoutes: runtimeCfg.emulateServerRoutes !== false
-    }
+    o: getCreatorMeta().name
   };
 
   // 0. Connected website selected in the Connector Manager.
@@ -3385,10 +2534,6 @@ async function shareViaSystem() {
 function applyLoadedOwnerInfo(data) {
   const titleName = data.n || 'M7 ค่าย';
   document.title = titleName + ' • M7 ค่าย';
-  if (data && data.r && typeof data.r === 'object') {
-    const mergedCfg = Object.assign({}, getM7RuntimeConfig(), data.r);
-    saveM7RuntimeConfigObj(mergedCfg);
-  }
 }
 
 // Load by Cross-Device Cloud Short Code (#g=...)
