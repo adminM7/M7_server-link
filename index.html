@@ -1981,9 +1981,7 @@ function analyzeProjectRuntimeManifest(filesMap, autoApplyDetected) {
 
     // Parse .env key=values
     if (lower.endsWith('.env') || lower.includes('.env.')) {
-      txt.split(/
-?
-/).forEach(function(line) {
+      txt.split(/\r?\n/).forEach(function(line) {
         const m = line.match(/^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.+?)\s*$/);
         if (m) {
           const val = m[2].replace(/^["']|["']$/g, '');
