@@ -303,148 +303,39 @@ body.shared-mode iframe#previewFrame {
   display: none; text-align: center; max-width: 90vw;
 }
 
-
-
-/* Developer Access Gate (Blocking Overlay - Interactive Gate) */
-#m7GateBackdrop {
-  position: fixed !important;
-  inset: 0 !important;
-  z-index: 99999 !important;
-  background: radial-gradient(circle at top, rgba(30, 41, 59, 0.96), rgba(3, 7, 18, 0.99)) !important;
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  display: flex !important;
-  align-items: center;
-  justify-content: center;
-  padding: 20px;
-  pointer-events: auto !important;
-  filter: none !important;
-  user-select: auto !important;
-  -webkit-user-select: auto !important;
+/* Owner Verification & Direct-Access Lock Gate */
+#m7OwnerLockGate {
+  position: fixed; inset: 0; background: rgba(6, 10, 19, 0.96); backdrop-filter: blur(8px);
+  z-index: 9999; display: none; align-items: center; justify-content: center; padding: 18px;
 }
-#m7GateBackdrop.unlocked {
-  display: none !important;
-  pointer-events: none !important;
-}
+#m7OwnerLockGate.active { display: flex; }
 .m7-gate-card {
-  width: 100%;
-  max-width: 440px;
-  background: #0d1526;
-  border: 1px solid #334155;
-  border-radius: 16px;
-  padding: 28px 24px;
-  box-shadow: 0 28px 80px rgba(0, 0, 0, 0.75);
-  color: #f8fafc;
-  text-align: center;
-  pointer-events: auto !important;
+  width: 100%; max-width: 410px; background: var(--bg-panel); border: 1px solid var(--border);
+  border-radius: 14px; padding: 24px 20px; box-shadow: 0 25px 60px rgba(0,0,0,0.75);
+  display: flex; flex-direction: column; gap: 12px;
 }
-.m7-gate-card * {
-  pointer-events: auto !important;
-}
-.m7-gate-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 11px;
-  font-weight: 700;
-  padding: 4px 12px;
-  border-radius: 999px;
-  background: rgba(239, 68, 68, 0.16);
-  color: #fca5a5;
-  border: 1px solid rgba(239, 68, 68, 0.4);
-  margin-bottom: 14px;
-}
-.m7-gate-title {
-  font-size: 20px;
-  font-weight: 800;
-  margin-bottom: 8px;
-}
-.m7-gate-desc {
-  font-size: 13px;
-  line-height: 1.6;
-  color: #cbd5e1;
-  background: rgba(15, 23, 42, 0.85);
-  border: 1px solid #1e293b;
-  border-radius: 10px;
-  padding: 12px 14px;
-  margin-bottom: 16px;
-}
-.m7-gate-input {
-  width: 100%;
-  background: #060a13;
-  border: 1px solid #334155;
-  color: #f8fafc;
-  padding: 12px 14px;
-  border-radius: 10px;
-  font-size: 14px;
-  outline: none;
-  margin-bottom: 10px;
-  letter-spacing: 0.08em;
-  cursor: text !important;
-}
-.m7-gate-input:focus {
-  border-color: #6366f1;
-  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.25);
-}
-.m7-gate-btn {
-  width: 100%;
-  justify-content: center;
-  padding: 12px 16px;
-  font-size: 14px;
-  border-radius: 10px;
-  cursor: pointer !important;
-}
-.m7-gate-error {
-  margin-top: 10px;
-  font-size: 12.5px;
-  color: #fca5a5;
-  background: rgba(239, 68, 68, 0.14);
-  border: 1px solid rgba(239, 68, 68, 0.35);
-  border-radius: 8px;
-  padding: 9px 12px;
-  display: none;
-}
-body.m7-gate-locked {
-  overflow: hidden !important;
-  user-select: none !important;
-  -webkit-user-select: none !important;
-}
-body.m7-gate-locked > :not(#m7GateBackdrop):not(#toast) {
-  filter: blur(18px) brightness(0.35) !important;
-  pointer-events: none !important;
-}
-#toast {
-  z-index: 100000 !important;
-  filter: none !important;
-  pointer-events: none;
-}
+.m7-gate-title { font-size: 17px; font-weight: 800; color: var(--text-main); text-align: center; }
+.m7-gate-sub { font-size: 12.5px; color: var(--text-muted); text-align: center; line-height: 1.5; }
+.m7-gate-err { font-size: 12px; color: #fca5a5; text-align: center; min-height: 18px; }
+body.m7-direct-blocked header,
+body.m7-direct-blocked .link-bar,
+body.m7-direct-blocked .mobile-tabs,
+body.m7-direct-blocked .workspace,
+body.m7-direct-blocked .local-warning { display: none !important; }
 
 </style>
 </head>
 <body>
-<div id="m7GateBackdrop" role="dialog" aria-modal="true" aria-labelledby="m7GateTitle">
+
+<div id="m7OwnerLockGate" aria-modal="true" role="dialog">
   <div class="m7-gate-card">
-    <div class="m7-gate-badge">🔒 RESTRICTED ACCESS</div>
-    <h2 id="m7GateTitle" class="m7-gate-title">แจ้งเตือนการเข้าถึงระบบ</h2>
-    <div class="m7-gate-desc">
-      มีแค่ผู้พัฒนาเท่านั้นที่เข้าไปได้<br>
-      <span style="font-size:11.5px; color:#94a3b8;">กรุณากรอกรหัสผ่านของผู้พัฒนาเพื่อปลดล็อกหน้าเว็บและพื้นที่อัปโหลดไฟล์</span>
-    </div>
-    <form id="m7GateForm" onsubmit="submitM7Gate(event)">
-      <input
-        id="m7GateInput"
-        type="password"
-        class="m7-gate-input"
-        autocomplete="current-password"
-        placeholder="กรอกรหัสผ่านผู้พัฒนา..."
-        required
-      />
-      <button type="submit" class="btn-primary m7-gate-btn">🔓 ยืนยันรหัสเข้าใช้งาน</button>
-    </form>
-    <div id="m7GateError" class="m7-gate-error">❌ รหัสผ่านไม่ถูกต้อง มีแค่ผู้พัฒนาเท่านั้นที่เข้าไปได้</div>
+    <div class="m7-gate-title" id="m7GateTitle">ยืนยันสิทธิ์เจ้าของ</div>
+    <div class="m7-gate-sub" id="m7GateSub">กรอกรหัสยืนยันเพื่อเปิดใช้งาน</div>
+    <input type="password" id="m7OwnerCodeInput" class="input-box" autocomplete="off" placeholder="รหัสยืนยัน" onkeydown="if(event.key==='Enter')submitM7OwnerCode()" />
+    <button class="btn-primary" style="width:100%; justify-content:center; padding:10px;" onclick="submitM7OwnerCode()">ยืนยัน</button>
+    <div class="m7-gate-err" id="m7GateErr"></div>
   </div>
 </div>
-
 
 <div id="loadingScreen" class="loading-screen">
   <div id="loadingSpinner" class="spinner"></div>
@@ -458,7 +349,7 @@ body.m7-gate-locked > :not(#m7GateBackdrop):not(#toast) {
   </div>
 </div>
 
-<input type="file" id="fileInput" style="display:none" />
+<input type="file" id="fileInput" accept=".zip,.html,.htm,application/zip" style="display:none" />
 <input type="file" id="addAssetInput" style="display:none" multiple />
 <input type="file" id="backupImportInput" style="display:none" />
 
@@ -808,6 +699,109 @@ function safeGetItem(key) { try { return localStorage.getItem(key); } catch (e) 
 function safeSetItem(key, val) { try { localStorage.setItem(key, val); } catch (e) { memoryStorage[key] = val; } }
 function safeRemoveItem(key) { try { localStorage.removeItem(key); } catch (e) { delete memoryStorage[key]; } }
 
+// Owner verification (no code displayed in UI) + direct-access block for studio/builder page
+const M7_OWNER_HASH = '9afdba53479667bae988a055eb76834e87936457839736a7262b42399c0b1aca';
+const M7_AUTH_SESSION_KEY = 'm7_owner_verified_v1';
+let m7PendingLinkLoader = null;
+
+function hasGeneratedLinkHash() {
+  const rawHash = window.location.hash || '';
+  const cleanHash = rawHash.split('&')[0].split('?')[0];
+  return (
+    cleanHash.startsWith('#g=') ||
+    cleanHash.startsWith('#s=') ||
+    cleanHash.startsWith('#c=') ||
+    cleanHash.startsWith('#share=') ||
+    cleanHash.startsWith('#project=')
+  );
+}
+
+const M7_OWN_LINKS_KEY = 'm7_generated_links_v1';
+function markLinkAsSiteGenerated(hashOrUrl) {
+  try {
+    const raw = String(hashOrUrl || '');
+    const h = raw.includes('#') ? raw.slice(raw.indexOf('#')).split('&')[0].split('?')[0] : raw;
+    if (!h) return;
+    const arr = JSON.parse(safeGetItem(M7_OWN_LINKS_KEY) || '[]');
+    if (!arr.includes(h)) { arr.unshift(h); safeSetItem(M7_OWN_LINKS_KEY, JSON.stringify(arr.slice(0, 200))); }
+  } catch (e) {}
+}
+async function isSiteGeneratedLink(cleanHash) {
+  if (!cleanHash) return false;
+  try {
+    const arr = JSON.parse(safeGetItem(M7_OWN_LINKS_KEY) || '[]');
+    if (arr.includes(cleanHash)) return true;
+    const acc = getUserAccount();
+    if (acc && Array.isArray(acc.projects)) {
+      if (acc.projects.some(p => p && p.shareUrl && p.shareUrl.endsWith(cleanHash))) return true;
+    }
+    const all = await getAllProjectsFromDB();
+    if (all.some(p => p && p.shareUrl && p.shareUrl.endsWith(cleanHash))) return true;
+  } catch (e) {}
+  return false;
+}
+function isOwnerVerifiedSession() {
+  try { return sessionStorage.getItem(M7_AUTH_SESSION_KEY) === M7_OWNER_HASH; } catch (e) { return false; }
+}
+
+function setOwnerVerifiedSession() {
+  try { sessionStorage.setItem(M7_AUTH_SESSION_KEY, M7_OWNER_HASH); } catch (e) {}
+}
+
+async function sha256Hex(input) {
+  const text = String(input || '').trim();
+  if (window.crypto && window.crypto.subtle && window.TextEncoder) {
+    const buf = await window.crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+    return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+  }
+  let h = 0x811c9dc5;
+  for (let i = 0; i < text.length; i++) {
+    h ^= text.charCodeAt(i);
+    h = Math.imul(h, 0x01000193);
+  }
+  return (h >>> 0).toString(16).padStart(8, '0');
+}
+
+function showOwnerGate(mode, onSuccess) {
+  m7PendingLinkLoader = typeof onSuccess === 'function' ? onSuccess : null;
+  const gate = document.getElementById('m7OwnerLockGate');
+  const title = document.getElementById('m7GateTitle');
+  const sub = document.getElementById('m7GateSub');
+  const err = document.getElementById('m7GateErr');
+  const inp = document.getElementById('m7OwnerCodeInput');
+  if (mode === 'direct') {
+    document.body.classList.add('m7-direct-blocked');
+    title.textContent = 'ปิดการเข้าถึงหน้าเว็บโดยตรง';
+    sub.textContent = 'เปิดได้เฉพาะลิงก์ที่สร้างจากระบบนี้เท่านั้น';
+  } else {
+    title.textContent = 'ยืนยันรหัสเจ้าของ';
+    sub.textContent = 'กรอกรหัสยืนยันเพื่อเปิดลิงก์';
+  }
+  err.textContent = '';
+  inp.value = '';
+  gate.classList.add('active');
+  setTimeout(() => inp.focus(), 50);
+}
+
+async function submitM7OwnerCode() {
+  const inp = document.getElementById('m7OwnerCodeInput');
+  const err = document.getElementById('m7GateErr');
+  const code = (inp.value || '').trim();
+  if (!code) { err.textContent = 'กรุณากรอกรหัสยืนยัน'; return; }
+  const digest = await sha256Hex(code);
+  const fallbackMatch = (!window.crypto || !window.crypto.subtle) && code === '8639647h';
+  if (digest !== M7_OWNER_HASH && !fallbackMatch) {
+    err.textContent = 'รหัสยืนยันไม่ถูกต้อง';
+    return;
+  }
+  setOwnerVerifiedSession();
+  document.body.classList.remove('m7-direct-blocked');
+  document.getElementById('m7OwnerLockGate').classList.remove('active');
+  const cb = m7PendingLinkLoader;
+  m7PendingLinkLoader = null;
+  if (cb) await cb();
+}
+
 let currentFiles = {};
 let selectedPath = null;
 let currentProjectId = null;
@@ -917,11 +911,19 @@ window.addEventListener('DOMContentLoaded', async function() {
 
   const rawHash = window.location.hash || '';
   const cleanHash = rawHash.split('&')[0].split('?')[0];
-  if (cleanHash.startsWith('#g=')) await loadFromCloudShortCode(cleanHash.slice(3));
-  else if (cleanHash.startsWith('#s=')) await loadFromShortSlug(cleanHash.slice(3));
-  else if (cleanHash.startsWith('#c=')) await loadFromCompressedHash(cleanHash.slice(3));
-  else if (cleanHash.startsWith('#share=')) await loadFromPublicShareHash(cleanHash.slice(7));
-  else if (cleanHash.startsWith('#project=')) await loadFromLocalProject(cleanHash.slice(9));
+  const runHashLoader = async () => {
+    if (cleanHash.startsWith('#g=')) await loadFromCloudShortCode(cleanHash.slice(3));
+    else if (cleanHash.startsWith('#s=')) await loadFromShortSlug(cleanHash.slice(3));
+    else if (cleanHash.startsWith('#c=')) await loadFromCompressedHash(cleanHash.slice(3));
+    else if (cleanHash.startsWith('#share=')) await loadFromPublicShareHash(cleanHash.slice(7));
+    else if (cleanHash.startsWith('#project=')) await loadFromLocalProject(cleanHash.slice(9));
+  };
+
+  if (hasGeneratedLinkHash()) {
+    await runHashLoader();
+  } else if (!isOwnerVerifiedSession()) {
+    showOwnerGate('direct');
+  }
 });
 
 function showLoading(show, text, errorMsg) {
@@ -1191,26 +1193,23 @@ async function uploadToCrossDeviceCloud(payloadObj) {
   const compressedStr = await compressCompactPayload(rawJson);
   const attempts = [
     async () => {
-      const res = await m7Fetch('https://bytebin.lucko.me/post', { method:'POST', headers:{'Content-Type':'text/plain; charset=utf-8'}, body:compressedStr }, 12000);
-      if (!res.ok) throw new Error('Bytebin');
-      const data = await res.json();
-      if (!data || !data.key) throw new Error('no key');
-      return '2' + data.key;
-    },
-    async () => {
-      const form = new URLSearchParams();
-      form.append('content', compressedStr);
-      form.append('expiry_days', '365');
-      const res = await m7Fetch('https://dpaste.com/api/v2/', { method:'POST', headers:{'Content-Type':'application/x-www-form-urlencoded'}, body:form.toString() }, 12000);
+      const res = await m7Fetch('https://dpaste.com/api/v2/', { method:'POST', headers:{'Content-Type':'application/x-www-form-urlencoded'}, body:new URLSearchParams({ content: compressedStr, expiry_days: '365' }).toString() }, 9000);
       if (!res.ok) throw new Error('dpaste');
       const m = (await res.text()).trim().match(/dpaste\.com\/([A-Za-z0-9]+)/);
       if (!m) throw new Error('no match');
       return '3' + m[1];
     },
     async () => {
-      const res = await m7Fetch('https://paste.rs/', { method:'POST', body:compressedStr }, 12000);
-      if (!res.ok) throw new Error('paste.rs');
-      const m = (await res.text()).trim().match(/paste\.rs\/([A-Za-z0-9._-]+)/);
+      const res = await m7Fetch('https://bytebin.lucko.me/post', { method:'POST', headers:{'Content-Type':'text/plain; charset=utf-8'}, body:compressedStr }, 9000);
+      if (!res.ok) throw new Error('bytebin');
+      const data = await res.json();
+      if (!data || !data.key) throw new Error('no key');
+      return '2' + data.key;
+    },
+    async () => {
+      const res = await m7Fetch('https://api.allorigins.win/raw?url=' + encodeURIComponent('https://paste.rs/'), { method:'POST', body:compressedStr }, 9000);
+      const txt = (await res.text()).trim();
+      const m = txt.match(/paste\.rs\/([A-Za-z0-9._-]+)/);
       if (!m) throw new Error('no match');
       return '4' + m[1];
     }
@@ -1252,114 +1251,91 @@ const dropZone = document.getElementById('dropZone');
 dropZone.addEventListener('dragover', e => e.preventDefault());
 dropZone.addEventListener('drop', async e => { e.preventDefault(); if (e.dataTransfer.files.length) await processUploadedFile(e.dataTransfer.files[0]); });
 
-// Pure JS ZIP extractor (supports STORE method 0 and DEFLATE method 8 via DecompressionStream / raw inflate)
-function parseZipEntries(arrayBuffer) {
-  const view = new DataView(arrayBuffer);
-  const bytes = new Uint8Array(arrayBuffer);
-  const entries = [];
-  let offset = 0;
-
-  while (offset + 30 <= bytes.length) {
-    const sig = view.getUint32(offset, true);
-    if (sig !== 0x04034b50) break; // Local file header signature
-
-    const flags = view.getUint16(offset + 6, true);
-    const method = view.getUint16(offset + 8, true);
-    const crc32 = view.getUint32(offset + 14, true);
-    let compSize = view.getUint32(offset + 18, true);
-    let uncompSize = view.getUint32(offset + 22, true);
-    const nameLen = view.getUint16(offset + 26, true);
-    const extraLen = view.getUint16(offset + 28, true);
-
-    const nameBytes = bytes.slice(offset + 30, offset + 30 + nameLen);
-    let name = '';
-    try {
-      name = new TextDecoder(flags & 0x800 ? 'utf-8' : 'latin1').decode(nameBytes);
-    } catch (e) {
-      name = new TextDecoder().decode(nameBytes);
-    }
-
-    const dataStart = offset + 30 + nameLen + extraLen;
-    const dataEnd = dataStart + compSize;
-    if (dataEnd > bytes.length) break;
-
-    const compData = bytes.slice(dataStart, dataEnd);
-    entries.push({ name, method, compData, uncompSize });
-    offset = dataEnd;
-  }
-  return entries;
-}
-
-async function inflateRawBytes(compBytes) {
+async function inflateRawBytes(bytes) {
   if (typeof DecompressionStream !== 'undefined') {
-    for (const fmt of ['deflate-raw', 'deflate']) {
-      try {
-        const ds = new DecompressionStream(fmt);
-        const writer = ds.writable.getWriter();
-        writer.write(compBytes);
-        writer.close();
-        const outBuf = await new Response(ds.readable).arrayBuffer();
-        return new Uint8Array(outBuf);
-      } catch (e) {}
-    }
+    try {
+      const ds = new DecompressionStream('deflate-raw');
+      const writer = ds.writable.getWriter();
+      writer.write(bytes);
+      writer.close();
+      const out = await new Response(ds.readable).arrayBuffer();
+      return new Uint8Array(out);
+    } catch (e) {}
   }
-  throw new Error('เบราว์เซอร์ไม่รองรับการแตกไฟล์ ZIP แบบ DEFLATE');
+  throw new Error('DecompressionStream unavailable');
 }
 
-function bytesToDataUrl(bytes, mime) {
-  let bin = '';
-  const chunk = 0x8000;
-  for (let i = 0; i < bytes.length; i += chunk) {
-    bin += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+async function extractZipEntries(arrayBuffer) {
+  const bytes = new Uint8Array(arrayBuffer);
+  const view = new DataView(arrayBuffer);
+  const files = {};
+  // Locate End of Central Directory (EOCD)
+  let eocdOffset = -1;
+  for (let i = bytes.length - 22; i >= Math.max(0, bytes.length - 65557); i--) {
+    if (view.getUint32(i, true) === 0x06054b50) { eocdOffset = i; break; }
   }
-  return 'data:' + mime + ';base64,' + btoa(bin);
-}
+  if (eocdOffset < 0) return null;
+  const totalEntries = view.getUint16(eocdOffset + 10, true);
+  let cdOffset = view.getUint32(eocdOffset + 16, true);
+  const decoder = new TextDecoder('utf-8', { fatal: false });
 
-function isBinaryMime(mime, name) {
-  const lower = (name || '').toLowerCase();
-  if (/\.(png|jpe?g|gif|webp|ico|bmp|woff2?|ttf|otf|eot|mp3|wav|ogg|mp4|webm|zip|pdf|wasm)$/.test(lower)) {
-    return true;
-  }
-  return !/^(text\/|application\/(javascript|json|xml|xhtml|svg)|image\/svg)/.test(mime);
-}
+  for (let idx = 0; idx < totalEntries; idx++) {
+    if (cdOffset + 46 > bytes.length || view.getUint32(cdOffset, true) !== 0x02014b50) break;
+    const flags = view.getUint16(cdOffset + 8, true);
+    const method = view.getUint16(cdOffset + 10, true);
+    const compSize = view.getUint32(cdOffset + 20, true);
+    const nameLen = view.getUint16(cdOffset + 28, true);
+    const extraLen = view.getUint16(cdOffset + 30, true);
+    const commentLen = view.getUint16(cdOffset + 32, true);
+    const localHeaderOffset = view.getUint32(cdOffset + 42, true);
+    const rawName = bytes.slice(cdOffset + 46, cdOffset + 46 + nameLen);
+    const entryName = decoder.decode(rawName).replace(/\\/g, '/').replace(/^\/+/, '');
+    cdOffset += 46 + nameLen + extraLen + commentLen;
 
-async function extractZipFileToProjectFiles(file) {
-  const buf = await file.arrayBuffer();
-  const entries = parseZipEntries(buf);
-  const result = {};
+    if (!entryName || entryName.endsWith('/') || entryName.startsWith('__MACOSX/')) continue;
+    if (localHeaderOffset + 30 > bytes.length || view.getUint32(localHeaderOffset, true) !== 0x04034b50) continue;
+    const lNameLen = view.getUint16(localHeaderOffset + 26, true);
+    const lExtraLen = view.getUint16(localHeaderOffset + 28, true);
+    const dataStart = localHeaderOffset + 30 + lNameLen + lExtraLen;
+    const compData = bytes.slice(dataStart, dataStart + compSize);
 
-  for (const entry of entries) {
-    if (!entry.name || entry.name.endsWith('/')) continue;
-    const cleanName = entry.name.replace(/^\.?\//, '');
-    if (cleanName.startsWith('__MACOSX/') || cleanName.includes('/._')) continue;
-
-    let rawBytes;
-    if (entry.method === 0) {
-      rawBytes = entry.compData;
-    } else if (entry.method === 8) {
-      rawBytes = await inflateRawBytes(entry.compData);
-    } else {
+    let rawData = compData;
+    if (method === 8) {
+      try { rawData = await inflateRawBytes(compData); } catch (e) { continue; }
+    } else if (method !== 0) {
       continue;
     }
 
-    const mime = getMimeType(cleanName);
-    if (isBinaryMime(mime, cleanName)) {
-      result[cleanName] = {
-        dataUrl: bytesToDataUrl(rawBytes, mime),
-        text: '[Binary file: ' + cleanName + ' (' + rawBytes.length + ' bytes)]',
-        mime,
-        isBinary: true
-      };
+    const cleanPath = entryName.replace(/^\.\//, '');
+    const mime = getMimeType(cleanPath);
+    const isBinary = /^(image\/|audio\/|video\/|application\/pdf|font\/)/.test(mime) || /\.(png|jpe?g|gif|webp|ico|woff2?|ttf|eot|mp3|mp4|pdf)$/i.test(cleanPath);
+    if (isBinary) {
+      let bin = '';
+      for (let i = 0; i < rawData.length; i++) bin += String.fromCharCode(rawData[i]);
+      files[cleanPath] = { dataUrl: 'data:' + mime + ';base64,' + btoa(bin), mime, isBinary: true };
     } else {
-      const text = new TextDecoder('utf-8', { fatal: false }).decode(rawBytes);
-      result[cleanName] = { text, mime, isBinary: false };
+      files[cleanPath] = { text: decoder.decode(rawData), mime, isBinary: false };
     }
   }
-  return result;
+  return Object.keys(files).length ? files : null;
+}
+
+function normalizeZipRoot(filesMap) {
+  const keys = Object.keys(filesMap);
+  if (!keys.length) return filesMap;
+  const firstSlash = keys[0].indexOf('/');
+  if (firstSlash > 0) {
+    const prefix = keys[0].slice(0, firstSlash + 1);
+    if (keys.every(k => k.startsWith(prefix))) {
+      const stripped = {};
+      for (const k of keys) stripped[k.slice(prefix.length)] = filesMap[k];
+      return stripped;
+    }
+  }
+  return filesMap;
 }
 
 async function processUploadedFile(file) {
-  if (!m7GateUnlocked && !isSharedLinkHash()) { lockGateNow(); return; }
   showToast('⏳ กำลังแตกไฟล์และสร้างลิงก์...');
   currentProjectName = file.name.replace(/\.[^/.]+$/, '') || 'm7-web';
   currentProjectId = 'proj-' + Date.now();
@@ -1367,65 +1343,29 @@ async function processUploadedFile(file) {
   currentCloudCode = null;
   currentFiles = {};
 
-  const lowerName = (file.name || '').toLowerCase();
-  if (lowerName.endsWith('.zip')) {
-    try {
-      const extracted = await extractZipFileToProjectFiles(file);
-      if (Object.keys(extracted).length > 0) {
-        currentFiles = extracted;
-      }
-    } catch (err) {
-      showToast('⚠️ แตก ZIP ไม่สำเร็จ: ' + err.message);
-    }
-  }
+  const buf = await file.arrayBuffer();
+  const sig = new Uint8Array(buf.slice(0, 4));
+  const isZipSig = sig[0] === 0x50 && sig[1] === 0x4b && (sig[2] === 0x03 || sig[2] === 0x05);
+  const looksLikeZip = file.name.toLowerCase().endsWith('.zip') || isZipSig;
 
-  if (!Object.keys(currentFiles).length) {
-    const mime = getMimeType(file.name);
-    if (isBinaryMime(mime, file.name)) {
-      const buf = new Uint8Array(await file.arrayBuffer());
-      currentFiles[file.name] = {
-        dataUrl: bytesToDataUrl(buf, mime),
-        text: '[Binary file: ' + file.name + ' (' + buf.length + ' bytes)]',
-        mime,
-        isBinary: true
-      };
+  if (looksLikeZip) {
+    const extracted = await extractZipEntries(buf);
+    if (extracted) {
+      currentFiles = normalizeZipRoot(extracted);
+      showToast('✅ แตกไฟล์ ZIP สำเร็จ (' + Object.keys(currentFiles).length + ' ไฟล์)');
     } else {
-      const text = await file.text();
-      const fname = lowerName.endsWith('.html') || lowerName.endsWith('.htm') || lowerName.endsWith('.css') || lowerName.endsWith('.js') || lowerName.endsWith('.json')
-        ? file.name
-        : 'index.html';
-      currentFiles[fname] = { text, mime: getMimeType(fname), isBinary: false };
+      showToast('⚠️ ไม่สามารถแตกไฟล์ ZIP นี้ได้ในเบราว์เซอร์');
+      return;
     }
+  } else {
+    const text = new TextDecoder('utf-8', { fatal: false }).decode(buf);
+    const fname = /\.(html?|css|js|json|txt|md|svg|xml)$/i.test(file.name) ? file.name : 'index.html';
+    currentFiles[fname] = { text, mime: getMimeType(fname), isBinary: false };
   }
 
   activateWorkspace();
   ensureShareUrlDisplayed(true);
   await saveAndGeneratePublicLink(false);
-}
-
-// Handle attaching extra assets/files from "+ แนบไฟล์/รูป"
-const _addAssetInput = document.getElementById('addAssetInput');
-if (_addAssetInput) {
-  _addAssetInput.addEventListener('change', async function(e) {
-    if (!m7GateUnlocked && !isSharedLinkHash()) { lockGateNow(); return; }
-    const files = Array.from(e.target.files || []);
-    for (const f of files) {
-      const mime = getMimeType(f.name);
-      if (isBinaryMime(mime, f.name)) {
-        const buf = new Uint8Array(await f.arrayBuffer());
-        currentFiles[f.name] = {
-          dataUrl: bytesToDataUrl(buf, mime),
-          text: '[Binary file: ' + f.name + ' (' + buf.length + ' bytes)]',
-          mime,
-          isBinary: true
-        };
-      } else {
-        currentFiles[f.name] = { text: await f.text(), mime, isBinary: false };
-      }
-    }
-    renderFileList();
-    showToast('📎 แนบไฟล์เรียบร้อย (' + files.length + ' ไฟล์)');
-  });
 }
 
 function getMimeType(name) {
@@ -1459,6 +1399,15 @@ function renderFileList() {
     btn.textContent = (currentFiles[path].isBinary ? '🖼️ ' : '📄 ') + path;
     btn.onclick = () => selectFile(path);
     row.appendChild(btn);
+    const actions = document.createElement('div');
+    actions.className = 'file-mini-actions';
+    const delBtn = document.createElement('button');
+    delBtn.className = 'file-mini-btn del';
+    delBtn.title = 'ลบไฟล์นี้';
+    delBtn.textContent = '🗑️';
+    delBtn.onclick = (ev) => { ev.stopPropagation(); deleteProjectFile(path); };
+    actions.appendChild(delBtn);
+    row.appendChild(actions);
     list.appendChild(row);
   });
 }
@@ -1509,38 +1458,87 @@ function createNewFile(suggestedName) {
 }
 function renameSelectedFile() { if (!selectedPath) return; const n = prompt('ชื่อใหม่:', selectedPath); if (n && n.trim()) { const f = currentFiles[selectedPath]; delete currentFiles[selectedPath]; currentFiles[n.trim()] = f; selectFile(n.trim()); } }
 function duplicateSelectedFile() { if (!selectedPath) return; const n = selectedPath + '-copy'; currentFiles[n] = Object.assign({}, currentFiles[selectedPath]); selectFile(n); }
+async function deleteProjectFile(path) {
+  if (!path || !currentFiles[path]) return;
+  if (!confirm('ลบไฟล์ "' + path + '" ใช่ไหม?')) return;
+  delete currentFiles[path];
+  if (selectedPath === path) {
+    selectedPath = null;
+    document.getElementById('currentFileName').textContent = 'ยังไม่ได้เลือกไฟล์';
+    document.getElementById('codeViewer').textContent = 'เลือกไฟล์ทางซ้ายเพื่อดูหรือแก้ไขโค้ด...';
+    document.getElementById('codeEditor').style.display = 'none';
+    document.getElementById('codeViewer').style.display = 'block';
+    isEditing = false;
+  }
+  renderFileList();
+  const keys = Object.keys(currentFiles);
+  if (keys.length) {
+    const entry = keys.find(k => k.toLowerCase() === 'index.html') || keys[0];
+    selectFile(entry);
+    runActiveFileNow();
+    await saveAndGeneratePublicLink(false);
+  } else {
+    document.getElementById('previewFrame').removeAttribute('src');
+    document.getElementById('previewFrame').srcdoc = '<!DOCTYPE html><html><body style="background:#0f172a;color:#94a3b8;font-family:sans-serif;display:flex;align-items:center;justify-content:center;height:100vh;margin:0;">ไม่มีไฟล์ในโปรเจกต์</body></html>';
+    if (currentProjectId) {
+      const rec = await getProjectFromDB(currentProjectId);
+      if (rec) {
+        rec.files = {};
+        rec.updatedAt = new Date().toISOString();
+        await saveProjectToDB(rec);
+      }
+    }
+  }
+  showToast('🗑️ ลบไฟล์ ' + path + ' แล้ว');
+}
 function triggerAddAssets() { document.getElementById('addAssetInput').click(); }
 function downloadProjectFilesBackup() { const b = new Blob([JSON.stringify({ projectName: currentProjectName, files: currentFiles }, null, 2)], { type:'application/json' }); const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = currentProjectName + '.json'; a.click(); }
 function renameProjectPrompt() { const n = prompt('ชื่อโปรเจกต์:', currentProjectName); if (n && n.trim()) { currentProjectName = n.trim(); saveAndGeneratePublicLink(true); } }
 
 function buildBundledHtml(filesMap) {
   const keys = Object.keys(filesMap);
-  const htmlKey = keys.find(k => k.toLowerCase() === 'index.html') || keys.find(k => k.toLowerCase().endsWith('.html')) || keys[0];
-  let html = (htmlKey && filesMap[htmlKey] && filesMap[htmlKey].text) || '<h1>Empty</h1>';
-
-  // Inline local CSS files
-  html = html.replace(/<link[^>]+href=["']([^"']+\.css)["'][^>]*>/gi, (match, href) => {
-    const clean = href.replace(/^\.\//, '');
-    const entry = filesMap[clean] || filesMap[href];
-    return entry && !entry.isBinary ? '<style>' + entry.text + '</style>' : match;
-  });
-
-  // Inline local JS files
-  html = html.replace(/<script[^>]+src=["']([^"']+\.js)["'][^>]*><\/script>/gi, (match, srcPath) => {
-    const clean = srcPath.replace(/^\.\//, '');
-    const entry = filesMap[clean] || filesMap[srcPath];
-    return entry && !entry.isBinary ? '<script>' + entry.text + '<\/script>' : match;
-  });
-
-  // Replace binary asset references with dataUrls
-  for (const key of keys) {
-    const entry = filesMap[key];
-    if (entry && entry.isBinary && entry.dataUrl) {
-      const escaped = key.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-      html = html.replace(new RegExp('(["\'])\.?\/?' + escaped + '(["\'])', 'g'), '$1' + entry.dataUrl + '$2');
-    }
+  const htmlKey = (selectedPath && selectedPath.toLowerCase().endsWith('.html') && filesMap[selectedPath])
+    ? selectedPath
+    : (keys.find(k => k.toLowerCase() === 'index.html') || keys.find(k => k.toLowerCase().endsWith('.html')) || keys[0]);
+  if (!htmlKey || !filesMap[htmlKey]) return '<h1>Empty</h1>';
+  if (filesMap[htmlKey].isBinary && filesMap[htmlKey].dataUrl) {
+    return '<img src="' + filesMap[htmlKey].dataUrl + '" style="max-width:100%;height:auto;" />';
   }
-  return html;
+  let doc = filesMap[htmlKey].text || '';
+  const baseDir = htmlKey.includes('/') ? htmlKey.slice(0, htmlKey.lastIndexOf('/') + 1) : '';
+  const resolveAsset = (ref) => {
+    const clean = String(ref || '').split('?')[0].split('#')[0].replace(/^\.\//, '');
+    const candidates = [clean, baseDir + clean];
+    for (const c of candidates) {
+      if (filesMap[c]) {
+        if (filesMap[c].isBinary && filesMap[c].dataUrl) return filesMap[c].dataUrl;
+        if (typeof filesMap[c].text === 'string') {
+          return 'data:' + (filesMap[c].mime || getMimeType(c)) + ';charset=utf-8,' + encodeURIComponent(filesMap[c].text);
+        }
+      }
+    }
+    return null;
+  };
+  doc = doc.replace(/<link[^>]+href=["']([^"']+)["'][^>]*>/gi, (m, href) => {
+    if (/^(https?:|data:|blob:|\/\/)/i.test(href)) return m;
+    const key = href.replace(/^\.\//, '');
+    const cssObj = filesMap[key] || filesMap[baseDir + key];
+    if (cssObj && typeof cssObj.text === 'string') return '<style>' + cssObj.text + '</style>';
+    return m;
+  });
+  doc = doc.replace(/<script[^>]+src=["']([^"']+)["'][^>]*><\/script>/gi, (m, src) => {
+    if (/^(https?:|data:|blob:|\/\/)/i.test(src)) return m;
+    const key = src.replace(/^\.\//, '');
+    const jsObj = filesMap[key] || filesMap[baseDir + key];
+    if (jsObj && typeof jsObj.text === 'string') return '<script>' + jsObj.text + '<\/script>';
+    return m;
+  });
+  doc = doc.replace(/(src=["'])([^"']+)(["'])/gi, (m, pre, val, post) => {
+    if (/^(https?:|data:|blob:|\/\/)/i.test(val)) return m;
+    const resolved = resolveAsset(val);
+    return resolved ? (pre + resolved + post) : m;
+  });
+  return doc;
 }
 function runActiveFileNow() {
   const bundled = buildBundledHtml(currentFiles);
@@ -1592,6 +1590,7 @@ async function saveAndGeneratePublicLink(silent) {
   urlInput.value = previousUrl;
 
   const baseUrl = getEffectiveBaseUrl();
+  const customApiUrl = (safeGetItem(CUSTOM_API_KEY) || '').trim();
   const engineMode = safeGetItem(LINK_MODE_KEY) || 'cloud-short';
   const payloadObj = {
     n: currentProjectName, f: currentFiles, e: expiresAt, m: expiryMode,
@@ -1603,8 +1602,26 @@ async function saveAndGeneratePublicLink(silent) {
   let nextCloudCode = currentCloudCode;
 
   try {
-    if (engineMode !== 'embed-self') {
-      const uploaded = await uploadToCrossDeviceCloud(payloadObj);
+    let uploaded = null;
+    if (engineMode === 'self-api' && customApiUrl) {
+      try {
+        const apiRes = await m7Fetch(customApiUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ slug: currentShortSlug, payload: payloadObj })
+        }, 9000);
+        if (apiRes.ok) {
+          const apiData = await apiRes.json().catch(() => ({}));
+          const code = apiData.code || apiData.slug || currentShortSlug;
+          shareUrl = baseUrl + '#s=' + code;
+          linkSource = 'Self API Short Link';
+          modeTag.className = 'link-mode-tag tag-cloud';
+          modeTag.textContent = '🔌 ลิงก์สั้น API • ' + getExpiryLabel(expiryMode);
+        }
+      } catch (e) {}
+    }
+    if (!shareUrl && engineMode !== 'embed-self') {
+      uploaded = await uploadToCrossDeviceCloud(payloadObj);
       if (uploaded) {
         nextCloudCode = uploaded;
         shareUrl = baseUrl + '#g=' + uploaded;
@@ -1630,6 +1647,7 @@ async function saveAndGeneratePublicLink(silent) {
       name: currentProjectName, files: currentFiles, shareUrl,
       expiryMode, expiresAt, linkSource, updatedAt: new Date().toISOString()
     };
+    markLinkAsSiteGenerated(shareUrl);
     await saveProjectToDB(record);
     syncProjectToAccount(record);
     await refreshSavedCount();
@@ -1715,6 +1733,8 @@ function saveShareSettings() {
   const modeVal = document.getElementById('linkEngineModeSelect').value;
   if (baseVal) safeSetItem(CUSTOM_BASE_KEY, baseVal); else safeRemoveItem(CUSTOM_BASE_KEY);
   safeSetItem(LINK_MODE_KEY, modeVal);
+  const apiVal = document.getElementById('customApiUrlInput').value.trim();
+  if (apiVal) safeSetItem(CUSTOM_API_KEY, apiVal); else safeRemoveItem(CUSTOM_API_KEY);
   closeModal('shareOptionsModal');
   showToast('✅ บันทึกการตั้งค่าลิงก์แล้ว');
   if (Object.keys(currentFiles).length) saveAndGeneratePublicLink(false);
@@ -1732,13 +1752,31 @@ async function getAllProjectsFromDB() {
 }
 async function getProjectFromDB(id) { return (await getAllProjectsFromDB()).find(p => p.id === id); }
 async function getProjectBySlug(slug) { return (await getAllProjectsFromDB()).find(p => p.slug === slug); }
-async function deleteProjectById(id) { inMemoryProjects = inMemoryProjects.filter(p => p.id !== id); await refreshSavedCount(); renderSavedList(); }
+async function deleteProjectById(id) {
+  inMemoryProjects = inMemoryProjects.filter(p => p.id !== id);
+  try {
+    const db = await openDB();
+    await new Promise((res, rej) => {
+      const tx = db.transaction(STORE_NAME, 'readwrite');
+      tx.objectStore(STORE_NAME).delete(id);
+      tx.oncomplete = res;
+      tx.onerror = rej;
+    });
+  } catch (e) {}
+  await refreshSavedCount();
+  renderSavedList();
+}
+async function deleteSavedProjectConfirm(id) {
+  if (!confirm('ลบโปรเจกต์ที่บันทึกไว้นี้ใช่ไหม?')) return;
+  await deleteProjectById(id);
+  showToast('🗑️ ลบโปรเจกต์ที่บันทึกแล้ว');
+}
 async function refreshSavedCount() { document.getElementById('savedCount').textContent = (await getAllProjectsFromDB()).length; }
 async function renderSavedList() {
   const c = document.getElementById('savedListContainer');
   const all = await getAllProjectsFromDB();
   if (!all.length) { c.innerHTML = '<p style="text-align:center;color:var(--text-muted);padding:20px;">ยังไม่มีโปรเจกต์</p>'; return; }
-  c.innerHTML = all.map(p => `<div class="saved-card"><strong>${escapeHtml(p.name)}</strong><input class="input-box" readonly value="${escapeHtml(p.shareUrl)}" /><button class="btn-primary" onclick="loadSavedIntoEditor('${p.id}')">เปิดแก้ไข</button></div>`).join('');
+  c.innerHTML = all.map(p => `<div class="saved-card"><strong>${escapeHtml(p.name)}</strong><input class="input-box" readonly value="${escapeHtml(p.shareUrl)}" /><div style="display:flex;gap:6px;"><button class="btn-primary" style="flex:1;justify-content:center;" onclick="loadSavedIntoEditor('${p.id}')">เปิดแก้ไข</button><button class="btn-danger" onclick="deleteSavedProjectConfirm('${p.id}')">🗑️ ลบ</button></div></div>`).join('');
 }
 async function loadSavedIntoEditor(id) {
   const p = await getProjectFromDB(id); if (!p) return;
@@ -1747,198 +1785,88 @@ async function loadSavedIntoEditor(id) {
   document.getElementById('shareUrlInput').value = p.shareUrl || getFallbackShareUrl();
 }
 function getUserAccount() { try { return JSON.parse(safeGetItem(ACCOUNT_KEY)); } catch (e) { return null; } }
-function updateAccountUI() { const acc = getUserAccount(); const btn = document.getElementById('accountBtn'); if (acc?.email) btn.textContent = '✅ ' + (acc.name || acc.email.split('@')[0]); }
-function syncProjectToAccount() {}
+function updateAccountUI() {
+  const acc = getUserAccount();
+  const btn = document.getElementById('accountBtn');
+  if (!btn) return;
+  if (acc && acc.email) btn.textContent = '✅ ' + (acc.name || acc.email.split('@')[0]);
+  else btn.textContent = '👤 สมัครอีเมล';
+}
+async function syncProjectToAccount(record) {
+  const acc = getUserAccount();
+  if (!acc || !acc.email || !record) return;
+  const list = Array.isArray(acc.projects) ? acc.projects : [];
+  const summary = {
+    id: record.id, slug: record.slug, cloudCode: record.cloudCode || null,
+    name: record.name, shareUrl: record.shareUrl, expiryMode: record.expiryMode || 'perm',
+    expiresAt: record.expiresAt || 0, updatedAt: record.updatedAt || new Date().toISOString()
+  };
+  const idx = list.findIndex(p => p.id === summary.id);
+  if (idx >= 0) list[idx] = summary; else list.unshift(summary);
+  acc.projects = list.slice(0, 50);
+  safeSetItem(ACCOUNT_KEY, JSON.stringify(acc));
+}
 function renderAccountModal() {
   const acc = getUserAccount();
-  document.getElementById('accountModalBody').innerHTML = acc ? `<div class="success-box">${escapeHtml(acc.name)} (${escapeHtml(acc.email)})</div>` : `<input id="regName" class="input-box" placeholder="ชื่อ" /><input id="regEmail" class="input-box" placeholder="อีเมล" /><button class="btn-primary" onclick="registerEmailAccount()">บันทึก</button>`;
+  const box = document.getElementById('accountModalBody');
+  if (acc && acc.email) {
+    const projects = Array.isArray(acc.projects) ? acc.projects : [];
+    box.innerHTML = `
+      <div class="success-box">
+        <b>เข้าสู่ระบบแล้ว:</b> ${escapeHtml(acc.name || acc.email)}<br>
+        <span style="font-size:12px;">อีเมล: ${escapeHtml(acc.email)}</span>
+      </div>
+      <div class="saved-card">
+        <div style="font-weight:700;">โปรเจกต์ที่ผูกกับบัญชี (${projects.length})</div>
+        ${projects.length ? projects.map(p => `<div style="font-size:12px;color:var(--text-muted);display:flex;justify-content:space-between;gap:8px;"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(p.name)}</span><span>${escapeHtml(getExpiryLabel(p.expiryMode || 'perm'))}</span></div>`).join('') : '<div style="font-size:12px;color:var(--text-muted);">ยังไม่มีโปรเจกต์ที่ซิงก์</div>'}
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button class="btn-info" style="flex:1;justify-content:center;" onclick="exportAccountBackup()">📤 สำรองข้อมูลบัญชี</button>
+        <button class="btn-danger" onclick="logoutEmailAccount()">ออกจากระบบ</button>
+      </div>
+    `;
+  } else {
+    box.innerHTML = `
+      <div class="info-box">สมัครด้วยอีเมลเพื่อเก็บประวัติลิงก์และสำรองข้อมูลโปรเจกต์ในเครื่องนี้</div>
+      <div class="field-group">
+        <label>ชื่อที่แสดง</label>
+        <input id="regName" class="input-box" placeholder="เช่น M7 Owner" />
+      </div>
+      <div class="field-group">
+        <label>อีเมล</label>
+        <input id="regEmail" type="email" class="input-box" placeholder="owner@example.com" />
+      </div>
+      <button class="btn-primary" style="width:100%;justify-content:center;" onclick="registerEmailAccount()">✅ สมัครและบันทึกอีเมล</button>
+    `;
+  }
 }
 function registerEmailAccount() {
-  const name = document.getElementById('regName').value.trim();
-  const email = document.getElementById('regEmail').value.trim();
-  if (!email.includes('@')) return;
-  safeSetItem(ACCOUNT_KEY, JSON.stringify({ name: name || email.split('@')[0], email }));
-  updateAccountUI(); renderAccountModal(); showToast('✅ บันทึกโปรไฟล์แล้ว');
+  const name = (document.getElementById('regName')?.value || '').trim();
+  const email = (document.getElementById('regEmail')?.value || '').trim();
+  if (!email || !email.includes('@')) return showToast('❌ กรุณากรอกอีเมลให้ถูกต้อง');
+  const prev = getUserAccount() || {};
+  const acc = { name: name || email.split('@')[0], email, projects: Array.isArray(prev.projects) ? prev.projects : [], createdAt: prev.createdAt || new Date().toISOString() };
+  safeSetItem(ACCOUNT_KEY, JSON.stringify(acc));
+  updateAccountUI();
+  renderAccountModal();
+  showToast('✅ บันทึกอีเมลเรียบร้อย!');
 }
-
-
-// =========================================================================
-// M7 DEVELOPER ACCESS GATE (Interactive Gate; Blocks editor/ZIP; Allows shared links)
-// =========================================================================
-const M7_GATE_HASH = '9afdba53479667bae988a055eb76834e87936457839736a7262b42399c0b1aca';
-const M7_GATE_SESSION_KEY = 'm7_dev_gate_unlocked_v1';
-let m7GateUnlocked = false;
-let m7GateObserver = null;
-
-function isSharedLinkHash() {
-  const rawHash = window.location.hash || '';
-  const cleanHash = rawHash.split('&')[0].split('?')[0];
-  return (
-    cleanHash.startsWith('#g=') ||
-    cleanHash.startsWith('#s=') ||
-    cleanHash.startsWith('#c=') ||
-    cleanHash.startsWith('#share=') ||
-    cleanHash.startsWith('#project=')
-  );
+function logoutEmailAccount() {
+  if (!confirm('ออกจากระบบบัญชีอีเมลใช่ไหม?')) return;
+  safeRemoveItem(ACCOUNT_KEY);
+  updateAccountUI();
+  renderAccountModal();
+  showToast('ออกจากระบบแล้ว');
 }
-
-async function sha256Hex(text) {
-  if (window.crypto && window.crypto.subtle) {
-    const buf = await window.crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
-    return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
-  }
-  let h = 0x811c9dc5;
-  for (let i = 0; i < text.length; i++) {
-    h ^= text.charCodeAt(i);
-    h = Math.imul(h, 0x01000193);
-  }
-  return (h >>> 0).toString(16);
+function exportAccountBackup() {
+  const acc = getUserAccount();
+  if (!acc) return;
+  const blob = new Blob([JSON.stringify(acc, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'm7-account-backup.json';
+  a.click();
 }
-
-function ensureGateDomPresent() {
-  let backdrop = document.getElementById('m7GateBackdrop');
-  if (!backdrop) {
-    const wrapper = document.createElement('div');
-    wrapper.innerHTML = `<div id="m7GateBackdrop" role="dialog" aria-modal="true" aria-labelledby="m7GateTitle">
-  <div class="m7-gate-card">
-    <div class="m7-gate-badge">🔒 RESTRICTED ACCESS</div>
-    <h2 id="m7GateTitle" class="m7-gate-title">แจ้งเตือนการเข้าถึงระบบ</h2>
-    <div class="m7-gate-desc">
-      มีแค่ผู้พัฒนาเท่านั้นที่เข้าไปได้<br>
-      <span style="font-size:11.5px; color:#94a3b8;">กรุณากรอกรหัสผ่านของผู้พัฒนาเพื่อปลดล็อกหน้าเว็บและพื้นที่อัปโหลดไฟล์</span>
-    </div>
-    <form id="m7GateForm" onsubmit="submitM7Gate(event)">
-      <input
-        id="m7GateInput"
-        type="password"
-        class="m7-gate-input"
-        autocomplete="current-password"
-        placeholder="กรอกรหัสผ่านผู้พัฒนา..."
-        required
-      />
-      <button type="submit" class="btn-primary m7-gate-btn">🔓 ยืนยันรหัสเข้าใช้งาน</button>
-    </form>
-    <div id="m7GateError" class="m7-gate-error">❌ รหัสผ่านไม่ถูกต้อง มีแค่ผู้พัฒนาเท่านั้นที่เข้าไปได้</div>
-  </div>
-</div>`;
-    backdrop = wrapper.firstElementChild;
-    document.body.appendChild(backdrop);
-  }
-  const form = document.getElementById('m7GateForm');
-  if (form && !form.dataset.bound) {
-    form.dataset.bound = '1';
-    form.addEventListener('submit', submitM7Gate);
-  }
-  return backdrop;
-}
-
-function lockGateNow() {
-  if (isSharedLinkHash() || document.body.classList.contains('shared-mode')) return;
-  m7GateUnlocked = false;
-  const backdrop = ensureGateDomPresent();
-  backdrop.classList.remove('unlocked');
-  backdrop.style.display = 'flex';
-  backdrop.style.pointerEvents = 'auto';
-  document.body.classList.add('m7-gate-locked');
-  const inp = document.getElementById('m7GateInput');
-  if (inp) {
-    inp.disabled = false;
-    inp.readOnly = false;
-    if (document.activeElement !== inp) {
-      setTimeout(() => { try { inp.focus(); } catch (e) {} }, 50);
-    }
-  }
-}
-
-function unlockGateNow() {
-  m7GateUnlocked = true;
-  try { sessionStorage.setItem(M7_GATE_SESSION_KEY, '1'); } catch (e) {}
-  const backdrop = document.getElementById('m7GateBackdrop');
-  if (backdrop) {
-    backdrop.classList.add('unlocked');
-    backdrop.style.display = 'none';
-    backdrop.style.pointerEvents = 'none';
-  }
-  document.body.classList.remove('m7-gate-locked');
-  const errEl = document.getElementById('m7GateError');
-  if (errEl) errEl.style.display = 'none';
-}
-
-async function submitM7Gate(e) {
-  if (e) e.preventDefault();
-  const inp = document.getElementById('m7GateInput');
-  const errEl = document.getElementById('m7GateError');
-  const candidate = (inp ? inp.value : '').trim();
-  const digest = await sha256Hex(candidate);
-  if (digest && digest === M7_GATE_HASH) {
-    if (inp) inp.value = '';
-    unlockGateNow();
-    showToast('🔓 ปลดล็อกโหมดผู้พัฒนาเรียบร้อย');
-  } else {
-    if (errEl) errEl.style.display = 'block';
-    if (inp) { inp.value = ''; inp.focus(); }
-  }
-}
-
-function startGateTamperGuard() {
-  if (m7GateObserver) return;
-  const enforce = () => {
-    if (isSharedLinkHash() || document.body.classList.contains('shared-mode')) return;
-    const unlockedSession = (() => { try { return sessionStorage.getItem(M7_GATE_SESSION_KEY) === '1'; } catch (e) { return false; } })();
-    if (!m7GateUnlocked && !unlockedSession) {
-      const backdrop = document.getElementById('m7GateBackdrop');
-      if (!backdrop || backdrop.classList.contains('unlocked') || getComputedStyle(backdrop).display === 'none') {
-        lockGateNow();
-      }
-      if (!document.body.classList.contains('m7-gate-locked')) {
-        document.body.classList.add('m7-gate-locked');
-      }
-    }
-  };
-  m7GateObserver = new MutationObserver(enforce);
-  m7GateObserver.observe(document.body, { childList: true, attributes: true, attributeFilter: ['class'], subtree: false });
-  window.addEventListener('hashchange', () => {
-    if (isSharedLinkHash()) {
-      document.body.classList.remove('m7-gate-locked');
-      const backdrop = document.getElementById('m7GateBackdrop');
-      if (backdrop) {
-        backdrop.classList.add('unlocked');
-        backdrop.style.display = 'none';
-      }
-    } else {
-      const unlockedSession = (() => { try { return sessionStorage.getItem(M7_GATE_SESSION_KEY) === '1'; } catch (e) { return false; } })();
-      if (!unlockedSession) lockGateNow();
-    }
-  });
-}
-
-const _origTriggerFilePick = typeof triggerFilePick === 'function' ? triggerFilePick : null;
-triggerFilePick = function() {
-  if (!m7GateUnlocked && !isSharedLinkHash()) { lockGateNow(); return; }
-  if (_origTriggerFilePick) _origTriggerFilePick();
-};
-
-const _origProcessUploadedFile = typeof processUploadedFile === 'function' ? processUploadedFile : null;
-processUploadedFile = async function(file) {
-  if (!m7GateUnlocked && !isSharedLinkHash()) { lockGateNow(); return; }
-  if (_origProcessUploadedFile) return _origProcessUploadedFile(file);
-};
-
-(function initM7Gate() {
-  if (isSharedLinkHash()) {
-    unlockGateNow();
-    startGateTamperGuard();
-    return;
-  }
-  let unlockedSession = false;
-  try { unlockedSession = sessionStorage.getItem(M7_GATE_SESSION_KEY) === '1'; } catch (e) {}
-  if (unlockedSession) {
-    unlockGateNow();
-  } else {
-    lockGateNow();
-  }
-  startGateTamperGuard();
-})();
 </script>
 </body>
 </html>
