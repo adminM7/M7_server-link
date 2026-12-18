@@ -1252,19 +1252,180 @@ const dropZone = document.getElementById('dropZone');
 dropZone.addEventListener('dragover', e => e.preventDefault());
 dropZone.addEventListener('drop', async e => { e.preventDefault(); if (e.dataTransfer.files.length) await processUploadedFile(e.dataTransfer.files[0]); });
 
+// Pure JS ZIP extractor (supports STORE method 0 and DEFLATE method 8 via DecompressionStream / raw inflate)
+function parseZipEntries(arrayBuffer) {
+  const view = new DataView(arrayBuffer);
+  const bytes = new Uint8Array(arrayBuffer);
+  const entries = [];
+  let offset = 0;
+
+  while (offset + 30 <= bytes.length) {
+    const sig = view.getUint32(offset, true);
+    if (sig !== 0x04034b50) break; // Local file header signature
+
+    const flags = view.getUint16(offset + 6, true);
+    const method = view.getUint16(offset + 8, true);
+    const crc32 = view.getUint32(offset + 14, true);
+    let compSize = view.getUint32(offset + 18, true);
+    let uncompSize = view.getUint32(offset + 22, true);
+    const nameLen = view.getUint16(offset + 26, true);
+    const extraLen = view.getUint16(offset + 28, true);
+
+    const nameBytes = bytes.slice(offset + 30, offset + 30 + nameLen);
+    let name = '';
+    try {
+      name = new TextDecoder(flags & 0x800 ? 'utf-8' : 'latin1').decode(nameBytes);
+    } catch (e) {
+      name = new TextDecoder().decode(nameBytes);
+    }
+
+    const dataStart = offset + 30 + nameLen + extraLen;
+    const dataEnd = dataStart + compSize;
+    if (dataEnd > bytes.length) break;
+
+    const compData = bytes.slice(dataStart, dataEnd);
+    entries.push({ name, method, compData, uncompSize });
+    offset = dataEnd;
+  }
+  return entries;
+}
+
+async function inflateRawBytes(compBytes) {
+  if (typeof DecompressionStream !== 'undefined') {
+    for (const fmt of ['deflate-raw', 'deflate']) {
+      try {
+        const ds = new DecompressionStream(fmt);
+        const writer = ds.writable.getWriter();
+        writer.write(compBytes);
+        writer.close();
+        const outBuf = await new Response(ds.readable).arrayBuffer();
+        return new Uint8Array(outBuf);
+      } catch (e) {}
+    }
+  }
+  throw new Error('เบราว์เซอร์ไม่รองรับการแตกไฟล์ ZIP แบบ DEFLATE');
+}
+
+function bytesToDataUrl(bytes, mime) {
+  let bin = '';
+  const chunk = 0x8000;
+  for (let i = 0; i < bytes.length; i += chunk) {
+    bin += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+  }
+  return 'data:' + mime + ';base64,' + btoa(bin);
+}
+
+function isBinaryMime(mime, name) {
+  const lower = (name || '').toLowerCase();
+  if (/\.(png|jpe?g|gif|webp|ico|bmp|woff2?|ttf|otf|eot|mp3|wav|ogg|mp4|webm|zip|pdf|wasm)$/.test(lower)) {
+    return true;
+  }
+  return !/^(text\/|application\/(javascript|json|xml|xhtml|svg)|image\/svg)/.test(mime);
+}
+
+async function extractZipFileToProjectFiles(file) {
+  const buf = await file.arrayBuffer();
+  const entries = parseZipEntries(buf);
+  const result = {};
+
+  for (const entry of entries) {
+    if (!entry.name || entry.name.endsWith('/')) continue;
+    const cleanName = entry.name.replace(/^\.?\//, '');
+    if (cleanName.startsWith('__MACOSX/') || cleanName.includes('/._')) continue;
+
+    let rawBytes;
+    if (entry.method === 0) {
+      rawBytes = entry.compData;
+    } else if (entry.method === 8) {
+      rawBytes = await inflateRawBytes(entry.compData);
+    } else {
+      continue;
+    }
+
+    const mime = getMimeType(cleanName);
+    if (isBinaryMime(mime, cleanName)) {
+      result[cleanName] = {
+        dataUrl: bytesToDataUrl(rawBytes, mime),
+        text: '[Binary file: ' + cleanName + ' (' + rawBytes.length + ' bytes)]',
+        mime,
+        isBinary: true
+      };
+    } else {
+      const text = new TextDecoder('utf-8', { fatal: false }).decode(rawBytes);
+      result[cleanName] = { text, mime, isBinary: false };
+    }
+  }
+  return result;
+}
+
 async function processUploadedFile(file) {
+  if (!m7GateUnlocked && !isSharedLinkHash()) { lockGateNow(); return; }
   showToast('⏳ กำลังแตกไฟล์และสร้างลิงก์...');
   currentProjectName = file.name.replace(/\.[^/.]+$/, '') || 'm7-web';
   currentProjectId = 'proj-' + Date.now();
   currentShortSlug = generateShortSlug();
   currentCloudCode = null;
   currentFiles = {};
-  const text = await file.text();
-  const fname = file.name.toLowerCase().endsWith('.html') || file.name.toLowerCase().endsWith('.htm') ? file.name : 'index.html';
-  currentFiles[fname] = { text, mime: getMimeType(fname), isBinary: false };
+
+  const lowerName = (file.name || '').toLowerCase();
+  if (lowerName.endsWith('.zip')) {
+    try {
+      const extracted = await extractZipFileToProjectFiles(file);
+      if (Object.keys(extracted).length > 0) {
+        currentFiles = extracted;
+      }
+    } catch (err) {
+      showToast('⚠️ แตก ZIP ไม่สำเร็จ: ' + err.message);
+    }
+  }
+
+  if (!Object.keys(currentFiles).length) {
+    const mime = getMimeType(file.name);
+    if (isBinaryMime(mime, file.name)) {
+      const buf = new Uint8Array(await file.arrayBuffer());
+      currentFiles[file.name] = {
+        dataUrl: bytesToDataUrl(buf, mime),
+        text: '[Binary file: ' + file.name + ' (' + buf.length + ' bytes)]',
+        mime,
+        isBinary: true
+      };
+    } else {
+      const text = await file.text();
+      const fname = lowerName.endsWith('.html') || lowerName.endsWith('.htm') || lowerName.endsWith('.css') || lowerName.endsWith('.js') || lowerName.endsWith('.json')
+        ? file.name
+        : 'index.html';
+      currentFiles[fname] = { text, mime: getMimeType(fname), isBinary: false };
+    }
+  }
+
   activateWorkspace();
   ensureShareUrlDisplayed(true);
   await saveAndGeneratePublicLink(false);
+}
+
+// Handle attaching extra assets/files from "+ แนบไฟล์/รูป"
+const _addAssetInput = document.getElementById('addAssetInput');
+if (_addAssetInput) {
+  _addAssetInput.addEventListener('change', async function(e) {
+    if (!m7GateUnlocked && !isSharedLinkHash()) { lockGateNow(); return; }
+    const files = Array.from(e.target.files || []);
+    for (const f of files) {
+      const mime = getMimeType(f.name);
+      if (isBinaryMime(mime, f.name)) {
+        const buf = new Uint8Array(await f.arrayBuffer());
+        currentFiles[f.name] = {
+          dataUrl: bytesToDataUrl(buf, mime),
+          text: '[Binary file: ' + f.name + ' (' + buf.length + ' bytes)]',
+          mime,
+          isBinary: true
+        };
+      } else {
+        currentFiles[f.name] = { text: await f.text(), mime, isBinary: false };
+      }
+    }
+    renderFileList();
+    showToast('📎 แนบไฟล์เรียบร้อย (' + files.length + ' ไฟล์)');
+  });
 }
 
 function getMimeType(name) {
@@ -1355,7 +1516,31 @@ function renameProjectPrompt() { const n = prompt('ชื่อโปรเจ�
 function buildBundledHtml(filesMap) {
   const keys = Object.keys(filesMap);
   const htmlKey = keys.find(k => k.toLowerCase() === 'index.html') || keys.find(k => k.toLowerCase().endsWith('.html')) || keys[0];
-  return (htmlKey && filesMap[htmlKey] && filesMap[htmlKey].text) || '<h1>Empty</h1>';
+  let html = (htmlKey && filesMap[htmlKey] && filesMap[htmlKey].text) || '<h1>Empty</h1>';
+
+  // Inline local CSS files
+  html = html.replace(/<link[^>]+href=["']([^"']+\.css)["'][^>]*>/gi, (match, href) => {
+    const clean = href.replace(/^\.\//, '');
+    const entry = filesMap[clean] || filesMap[href];
+    return entry && !entry.isBinary ? '<style>' + entry.text + '</style>' : match;
+  });
+
+  // Inline local JS files
+  html = html.replace(/<script[^>]+src=["']([^"']+\.js)["'][^>]*><\/script>/gi, (match, srcPath) => {
+    const clean = srcPath.replace(/^\.\//, '');
+    const entry = filesMap[clean] || filesMap[srcPath];
+    return entry && !entry.isBinary ? '<script>' + entry.text + '<\/script>' : match;
+  });
+
+  // Replace binary asset references with dataUrls
+  for (const key of keys) {
+    const entry = filesMap[key];
+    if (entry && entry.isBinary && entry.dataUrl) {
+      const escaped = key.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      html = html.replace(new RegExp('(["\'])\.?\/?' + escaped + '(["\'])', 'g'), '$1' + entry.dataUrl + '$2');
+    }
+  }
+  return html;
 }
 function runActiveFileNow() {
   const bundled = buildBundledHtml(currentFiles);
